@@ -1,0 +1,228 @@
+import { Request, Response } from "express";
+import { z } from "zod";
+import { Prisma } from "@prisma/client";
+import prisma from "../lib/prisma";
+
+const contentCategories = [
+  "科幻", "悬疑", "言情", "历史", "冒险",
+  "前端开发", "后端开发", "实用软件", "开源项目",
+  "生活日常", "旅行见闻", "美食记录", "学习笔记", "职业经验", "随心随笔",
+] as const;
+
+const createStorySchema = z.object({
+  title: z.string().trim().min(2, "标题至少 2 个字符").max(80),
+  summary: z.string().trim().min(10, "简介至少 10 个字符").max(300),
+  category: z.enum(contentCategories),
+  tags: z.array(z.string().trim().min(1).max(20)).max(8).default([]),
+  coverImage: z.string().trim().max(500).default("/images/主.jpg"),
+  content: z.string().trim().min(20, "正文至少 20 个字符").max(100000),
+});
+
+const updateStorySchema = createStorySchema.partial();
+
+// GET /api/stories?page=1&limit=12&category=科幻&q=关键词
+export async function listStories(req: Request, res: Response) {
+  const page = Math.max(1, Number(req.query.page) || 1);
+  const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 12));
+  const category = req.query.category as string | undefined;
+  const q = req.query.q as string | undefined;
+
+  const where: Prisma.StoryWhereInput = { published: true };
+  if (category && category !== "全部") where.category = category;
+  if (q) {
+    where.OR = [
+      { title: { contains: q, mode: "insensitive" } },
+      { summary: { contains: q, mode: "insensitive" } },
+      { tags: { has: q } },
+    ];
+  }
+
+  const [items, total] = await Promise.all([
+    prisma.story.findMany({
+      where,
+      select: storyListSelect,
+      orderBy: [{ featured: "desc" }, { views: "desc" }, { id: "desc" }],
+      skip: (page - 1) * limit,
+      take: limit,
+    }),
+    prisma.story.count({ where }),
+  ]);
+
+  return res.json({
+    items,
+    page,
+    limit,
+    total,
+    pages: Math.ceil(total / limit),
+  });
+}
+
+// GET /api/stories/ranking
+export async function rankingStories(req: Request, res: Response) {
+  const limit = Math.min(10, Math.max(3, Number(req.query.limit) || 5));
+  const category = req.query.category as string | undefined;
+  const items = await prisma.story.findMany({
+    where: {
+      published: true,
+      ...(category && category !== "全部" ? { category } : {}),
+    },
+    select: storyListSelect,
+    orderBy: [{ views: "desc" }, { rating: "desc" }, { id: "desc" }],
+    take: limit,
+  });
+  return res.json({ items });
+}
+
+// POST /api/stories
+export async function createStory(req: Request, res: Response) {
+  if (!req.user) return res.status(401).json({ error: "请先登录" });
+  const parsed = createStorySchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.issues[0].message });
+
+  const data = parsed.data;
+  const author = await prisma.author.upsert({
+    where: { userId: req.user.userId },
+    update: { name: req.user.username, avatar: undefined },
+    create: { userId: req.user.userId, name: req.user.username },
+  });
+  const baseSlug = data.title.toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]+/g, "-").replace(/^-|-$/g, "") || "story";
+  let slug = baseSlug;
+  let suffix = 2;
+  while (await prisma.story.findUnique({ where: { slug }, select: { id: true } })) {
+    slug = `${baseSlug}-${suffix++}`;
+  }
+
+  const story = await prisma.story.create({
+    data: {
+      ...data,
+      wordCount: data.content.replace(/\s+/g, "").length,
+      slug,
+      authorId: author.id,
+    },
+    select: storyListSelect,
+  });
+  await prisma.author.update({ where: { id: author.id }, data: { works: { increment: 1 } } });
+  return res.status(201).json({ story });
+}
+
+export async function updateStory(req: Request, res: Response) {
+  const parsed = updateStorySchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.issues[0].message });
+  const data = parsed.data;
+  const exists = await prisma.story.findUnique({ where: { slug: req.params.slug }, select: { id: true } });
+  if (!exists) return res.status(404).json({ error: "故事不存在" });
+  const story = await prisma.story.update({
+    where: { slug: req.params.slug },
+    data: { ...data, ...(data.content ? { wordCount: data.content.replace(/\s+/g, "").length } : {}) },
+    select: storyListSelect,
+  });
+  return res.json({ story });
+}
+
+export async function deleteStory(req: Request, res: Response) {
+  const exists = await prisma.story.findUnique({ where: { slug: req.params.slug }, select: { id: true } });
+  if (!exists) return res.status(404).json({ error: "故事不存在" });
+  await prisma.story.delete({ where: { slug: req.params.slug } });
+  return res.json({ ok: true });
+}
+
+export async function listAnnouncements(_req: Request, res: Response) {
+  const items = await prisma.announcement.findMany({ where: { published: true }, orderBy: { createdAt: "desc" }, take: 10 });
+  return res.json({ items });
+}
+
+// GET /api/profile
+export async function getMyProfile(req: Request, res: Response) {
+  if (!req.user) return res.status(401).json({ error: "请先登录" });
+  const author = await prisma.author.findUnique({
+    where: { userId: req.user.userId },
+    include: {
+      stories: {
+        where: { published: true },
+        orderBy: { createdAt: "desc" },
+        select: storyListSelect,
+      },
+    },
+  });
+  const stories = author?.stories ?? [];
+  return res.json({
+    author: author ? {
+      id: author.id,
+      name: author.name,
+      avatar: author.avatar,
+      genre: author.genre,
+      intro: author.intro,
+      rating: author.rating,
+      works: author.works,
+    } : null,
+    stories,
+    totalViews: stories.reduce((sum, story) => sum + story.views, 0),
+  });
+}
+
+// GET /api/stories/:slug
+export async function getStory(req: Request, res: Response) {
+  const slug = req.params.slug;
+  const story = await prisma.story.findUnique({
+    where: { slug },
+    include: {
+      author: true,
+      comments: {
+        orderBy: { id: "desc" },
+        take: 50,
+        include: { user: { select: { id: true, username: true, avatar: true } } },
+      },
+    },
+  });
+  if (!story || !story.published) return res.status(404).json({ error: "故事不存在" });
+
+  // 异步累加浏览量
+  prisma.story
+    .update({ where: { id: story.id }, data: { views: { increment: 1 } } })
+    .catch(() => {});
+
+  const isFavorited = req.user
+    ? await prisma.favorite
+        .findUnique({ where: { userId_storyId: { userId: req.user.userId, storyId: story.id } } })
+        .then(Boolean)
+    : false;
+
+  return res.json({ story, isFavorited });
+}
+
+// GET /api/categories
+export async function listCategories(_req: Request, res: Response) {
+  const rows = await prisma.story.groupBy({
+    by: ["category"],
+    _count: { category: true },
+    where: { published: true },
+  });
+  const counts = new Map(rows.map((row) => [row.category, row._count.category]));
+  const result = contentCategories.map((name) => ({ name, count: counts.get(name) || 0 }));
+  return res.json({ categories: result });
+}
+
+// GET /api/authors
+export async function listAuthors(_req: Request, res: Response) {
+  const authors = await prisma.author.findMany({
+    orderBy: { rating: "desc" },
+    take: 20,
+  });
+  return res.json({ authors });
+}
+
+const storyListSelect = {
+  id: true,
+  slug: true,
+  title: true,
+  summary: true,
+  coverImage: true,
+  category: true,
+  tags: true,
+  wordCount: true,
+  views: true,
+  rating: true,
+  ratingCount: true,
+  featured: true,
+  author: { select: { id: true, name: true } },
+} as const;

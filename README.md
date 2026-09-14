@@ -1,109 +1,151 @@
-# 故事森林网站
+# 故事森林（动态版）
 
-一个以故事浏览和阅读为主题的静态网站项目。网站提供首页展示、故事分类、个性化推荐、分页浏览和故事详情阅读等页面，适合作为 HTML/CSS/JavaScript 前端练习项目。
+把原静态网站升级为全栈应用：**React + Vite + TypeScript** 前端，**Node + Express + Prisma + PostgreSQL** 后端，用户系统、收藏、评论、评分全部走数据库。
 
-## 项目预览
+## 目录结构
 
-项目名称：故事森林
-
-项目类型：静态网页 / 故事阅读网站
-
-主要语言：HTML、CSS、JavaScript
-
-当前版本：本地静态演示版
-
-## 功能介绍
-
-- 首页展示网站主题、热门故事和故事卡片
-- 分类页按故事类型和篇幅筛选内容
-- 推荐页展示热门故事和推荐内容
-- 推荐分页页支持继续浏览故事列表
-- 11 个故事详情页，可进入独立页面阅读故事
-- 故事搜索交互
-- 登录和注册弹窗交互
-- 用户信息展示与注销交互
-- 收藏、评分、浏览量等故事信息展示
-- 响应式布局，适配桌面端和移动端
-- 音乐播放器及背景音乐资源
-- 图片资源和故事页面均使用本地文件保存
-
-> 说明：当前项目没有连接后端数据库，登录、注册、搜索和收藏等功能主要用于前端界面与交互演示，数据不会同步到服务器。
-
-## 页面说明
-
-| 文件 | 页面用途 |
-| --- | --- |
-| `1网站首页.html` | 网站首页，展示网站主题和热门故事 |
-| `2网站分类页.html` | 故事分类与筛选页面 |
-| `3网站推荐页.html` | 故事推荐页面 |
-| `4网站推荐页分页.html` | 推荐内容分页页面 |
-| `story-1.html` ~ `story-11.html` | 故事详情与阅读页面 |
-| `1.css` | 页面使用的 Tailwind CSS 相关资源 |
-| `2.css` | 通用样式与图标样式 |
-| `图片/` | 网站图片、封面和头像资源 |
-| `bgm1.mp3`、`bgm2.mp3` | 背景音乐资源 |
-
-## 项目结构
-
-```text
-工程/
-├── 1网站首页.html
-├── 2网站分类页.html
-├── 3网站推荐页.html
-├── 4网站推荐页分页.html
-├── story-1.html
-├── story-2.html
-├── ...
-├── story-11.html
-├── 1.css
-├── 2.css
-├── bgm1.mp3
-├── bgm2.mp3
-└── 图片/
-    ├── 主.jpg
-    └── *.jpg
+```
+story-forest/
+├── backend/                # 后端 API
+│   ├── prisma/
+│   │   ├── schema.prisma   # 数据库模型
+│   │   └── seed.ts         # 故事数据导入脚本
+│   ├── src/
+│   │   ├── controllers/    # 业务逻辑（auth/story/favorite/comment）
+│   │   ├── middleware/     # JWT 鉴权
+│   │   ├── lib/prisma.ts   # Prisma 客户端单例
+│   │   ├── routes/index.ts # API 路由
+│   │   └── server.ts       # Express 入口
+│   ├── .env.example        # 复制为 .env
+│   └── package.json
+├── frontend/               # 前端
+│   ├── public/
+│   │   ├── images/         # 已从原静态站迁移的图片（50 张）
+│   │   └── audio/          # 背景音乐
+│   ├── src/
+│   │   ├── components/     # Navbar / Footer / StoryCard / MusicPlayer / AuthModal
+│   │   ├── pages/         # Home / StoryDetail / Category / Recommend / Publish
+│   │   ├── services/       # api.ts / auth.tsx
+│   │   ├── styles/
+│   │   ├── App.tsx
+│   │   └── main.tsx
+│   ├── tailwind.config.js
+│   ├── vite.config.ts
+│   └── package.json
+├── docker-compose.yml      # 本地 PostgreSQL
+├── package.json            # 根脚本（一键安装/启动）
+└── README.md
 ```
 
-## 运行项目
+## 技术栈
 
-### 方法一：直接打开
-<img width="2546" height="1377" alt="image" src="https://github.com/user-attachments/assets/3e976963-2991-4701-be53-c7ff071986ca" />
+- 前端：React 18 + Vite 5 + TypeScript + Tailwind CSS + React Router
+- 后端：Express 4 + Prisma 5 + TypeScript + JWT + bcryptjs + zod
+- 数据库：PostgreSQL 16（本地用 Docker 启动）
 
-双击打开 `1网站首页.html`，即可查看网站首页。
+## 启动指南（本地开发）
 
-### 方法二：使用 VS Code Live Server
+### 1. 准备环境
 
-1. 使用 VS Code 打开 `工程` 文件夹。
-2. 安装并启用 **Live Server** 插件。
-3. 右键点击 `1网站首页.html`。
-4. 选择 **Open with Live Server**。
+需要先安装：Node 18+、Docker（或本地已有的 PostgreSQL 16+）。
 
-推荐使用 Live Server 运行，这样页面跳转、本地资源加载和浏览器调试会更加稳定。
+### 2. 一键安装依赖
 
-## 页面访问关系
+在 `story-forest/` 目录下：
 
-```text
-1网站首页.html
-├── 2网站分类页.html
-├── 3网站推荐页.html
-└── story-1.html ~ story-11.html
+```bash
+npm run install:all
 ```
 
-## 技术特点
+### 3. 启动 PostgreSQL
 
-- 使用语义化 HTML 搭建页面结构
-- 使用 CSS 完成布局、颜色、动画和响应式效果
-- 使用 JavaScript 实现搜索、筛选、弹窗、登录注册和音乐播放等交互
-- 使用 Tailwind CSS 工具类辅助页面布局和样式开发
-- 使用本地图片和音频资源，减少对后端服务的依赖
+```bash
+npm run db:up          # docker compose up -d
+```
 
-## 演示视频
-[演示视频链接]( https://www.bilibili.com/video/BV1Me896yEW5/?share_source=copy_web&vd_source=db1ce347476ff1ced70a342979dfd5ee)
+### 4. 配置后端环境变量
 
-## 后续待完善方向
+```bash
+cp backend/.env.example backend/.env   # Windows 用 copy
+```
 
-- 接入后端和数据库，实现真实的用户注册、登录与收藏
-- 将故事数据从 HTML 中抽离为 JSON 或数据库数据
-- 增加分页、排序和更完整的搜索功能
-- 优化部分页面的本地路径，避免在其他电脑上出现路径失效
-- 增加故事评论、点赞和阅读历史功能
+打开 `backend/.env`，按需修改 `JWT_SECRET`、`DATABASE_URL`。
+
+### 5. 生成 Prisma 客户端 + 数据库迁移 + 写入种子数据
+
+```bash
+cd backend
+npm run prisma:generate    # 生成 @prisma/client
+npm run prisma:migrate     # 创建表（首次会创建 migrations 目录）
+npm run seed               # 写入 11 个故事 + 6 个作者 + 1 个演示账号
+```
+
+> seed 脚本会尝试从 `../../story/story-N.html` 抽取正文段落。如果原始静态目录不存在，会回退到摘要作为正文。
+
+### 6. 启动后端
+
+```bash
+npm run dev               # http://localhost:4000
+```
+
+### 7. 启动前端（另开终端）
+
+```bash
+cd ../frontend
+npm run dev               # http://localhost:5173
+```
+
+前端通过 Vite 代理把 `/api` 转发到 `http://localhost:4000`，无需在浏览器里写后端地址。
+
+## 演示账号
+
+seed 脚本会创建一个管理员账号：
+
+- 邮箱：`admin@storyforest.local`
+- 密码：`admin123`
+
+也可以在前端注册新账号。
+
+## 已迁移的内容
+
+- 50 张图片（`/images/1.jpg` ~ `49.jpg` + `主.jpg`）
+- 2 段背景音乐（`/audio/bgm1.mp3`、`bgm2.mp3`）
+- 11 个故事（标题、作者、分类、标签、封面、评分、浏览量、正文）
+
+## 主要 API
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/api/health` | 健康检查 |
+| GET | `/api/stories` | 故事列表（支持分页、分类、搜索） |
+| GET | `/api/stories/ranking` | 按真实阅读量返回阅读排行榜 |
+| GET | `/api/stories/:slug` | 故事详情（含正文+评论） |
+| POST | `/api/stories` | 登录用户发布故事 |
+| GET | `/api/categories` | 分类列表 |
+| GET | `/api/authors` | 作者列表 |
+| POST | `/api/auth/register` | 注册 |
+| POST | `/api/auth/login` | 登录（返回 JWT） |
+| GET | `/api/auth/me` | 当前用户信息 |
+| POST | `/api/stories/:slug/favorite` | 收藏 |
+| DELETE | `/api/stories/:slug/favorite` | 取消收藏 |
+| GET | `/api/favorites` | 我的收藏 |
+| GET/POST | `/api/stories/:slug/comments` | 评论列表 / 发表评论 |
+| POST | `/api/stories/:slug/rate` | 评分（1~5） |
+
+## 与原静态站的差异
+
+| 维度 | 原静态站 | 动态版 |
+| --- | --- | --- |
+| 用户系统 | localStorage 模拟 | JWT + bcrypt，存数据库 |
+| 故事数据 | HTML 内嵌 JS 数组 | PostgreSQL 表 |
+| 故事正文 | 每篇独立 HTML 文件 | `Story.content` 字段，按段渲染 |
+| 收藏/评论/评分 | 无 | API + 数据库持久化 |
+| 路由 | 多个 HTML 文件跳转 | React Router SPA |
+| 样式 | Tailwind CDN + 自定义 CSS | Tailwind 工程化 |
+
+## 后续可扩展
+
+- 接入 CMS 后台（管理故事/作者）
+- 阅读历史、订阅推送
+- 全文搜索（PostgreSQL 全文索引 / Meilisearch）
+- 部署到 Vercel（前端）+ Render/Railway（后端）+ Neon/Supabase（数据库）

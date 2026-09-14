@@ -1,0 +1,17 @@
+# PostgreSQL 用于本地开发，生产请改用托管数据库或调整本配置
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: story-forest-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: storyforest
+      POSTGRES_PASSWORD: storyforest
+      POSTGRES_DB: storyforest
+    ports:
+      - "5432:5432"
+    volumes:
+      - story-forest-pgdata:/var/lib/postgresql/data
+
+volumes:
+  story-forest-pgdata:

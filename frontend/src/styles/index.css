@@ -1,0 +1,121 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply font-inter text-neutral-800;
+    background: #18262a;
+  }
+}
+
+@layer components {
+  .page-surface {
+    background: linear-gradient(180deg, rgba(248, 246, 238, 0.8), rgba(248, 246, 238, 0.94));
+    backdrop-filter: blur(2px);
+  }
+
+  .section-surface {
+    background: rgba(255, 255, 255, 0.82);
+    border-top: 1px solid rgba(255, 255, 255, 0.45);
+    border-bottom: 1px solid rgba(57, 77, 67, 0.08);
+    backdrop-filter: blur(8px);
+  }
+
+  .section-surface-soft {
+    background: rgba(248, 246, 238, 0.72);
+    backdrop-filter: blur(5px);
+  }
+}
+
+@layer utilities {
+  /* 渐变遮罩 */
+  .hero-gradient {
+    background: linear-gradient(90deg, rgba(17, 35, 34, 0.8) 0%, rgba(24, 48, 42, 0.48) 46%, rgba(24, 48, 42, 0.08) 100%), linear-gradient(180deg, rgba(19, 39, 37, 0.05), rgba(19, 39, 37, 0.5));
+  }
+
+  .hero-glow {
+    background: radial-gradient(circle at 78% 35%, rgba(250, 205, 119, 0.28), transparent 32%);
+  }
+
+  /* 进场淡入 + 上浮 */
+  .fade-in {
+    animation: fadeIn 0.5s ease-in-out both;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* 卡片错位进场（给每张卡片不同延迟） */
+  .fade-in-up {
+    animation: fadeInUp 0.6s ease-out both;
+  }
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* 导航链接下划线动画 */
+  .nav-link {
+    position: relative;
+  }
+  .nav-link::after {
+    content: "";
+    position: absolute;
+    width: 0;
+    height: 2px;
+    bottom: -4px;
+    left: 0;
+    background-color: #3498db;
+    transition: width 0.3s ease;
+  }
+  .nav-link:hover::after {
+    width: 100%;
+  }
+
+  /* 骨架屏闪烁 */
+  .skeleton {
+    background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+    background-size: 200% 100%;
+    animation: skeleton-loading 1.5s infinite;
+  }
+  @keyframes skeleton-loading {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+
+  /* hover 放大 */
+  .scale-hover {
+    transition: transform 0.4s ease;
+  }
+  .scale-hover:hover {
+    transform: scale(1.03);
+  }
+
+  .story-card {
+    box-shadow: 0 12px 30px rgba(35, 54, 47, 0.1);
+    transition: transform 0.35s ease, box-shadow 0.35s ease;
+  }
+  .story-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 18px 38px rgba(35, 54, 47, 0.16);
+  }
+
+  /* 模态背景 */
+  .modal-backdrop {
+    backdrop-filter: blur(5px);
+    background-color: rgba(0, 0, 0, 0.5);
+  }
+}
+
+/* 故事正文段落样式 */
+.story-content p {
+  @apply mb-4 leading-8 text-neutral-700;
+}
+.story-content p:last-child {
+  @apply mb-0;
+}

@@ -1,0 +1,17 @@
+export const contentCategories = [
+  { name: "科幻", group: "小说阅读", icon: "🚀", description: "未来、太空与想象世界" },
+  { name: "悬疑", group: "小说阅读", icon: "🔍", description: "谜案、推理与未知真相" },
+  { name: "言情", group: "小说阅读", icon: "🌸", description: "相遇、陪伴与情感故事" },
+  { name: "历史", group: "小说阅读", icon: "📜", description: "时代、人物与文明记录" },
+  { name: "冒险", group: "小说阅读", icon: "🧭", description: "旅途、探索与奇遇" },
+  { name: "前端开发", group: "软件与代码", icon: "🖥️", description: "网页、界面与交互实践" },
+  { name: "后端开发", group: "软件与代码", icon: "⚙️", description: "服务、接口与数据库经验" },
+  { name: "实用软件", group: "软件与代码", icon: "🧰", description: "工具推荐、教程与效率技巧" },
+  { name: "开源项目", group: "软件与代码", icon: "🌱", description: "项目分享、协作与交流" },
+  { name: "生活日常", group: "生活与成长", icon: "☕", description: "平凡日子里的真实记录" },
+  { name: "旅行见闻", group: "生活与成长", icon: "🗺️", description: "路上的风景与见闻" },
+  { name: "美食记录", group: "生活与成长", icon: "🍜", description: "味道、厨房与城市烟火" },
+  { name: "学习笔记", group: "生活与成长", icon: "📚", description: "知识整理与成长经验" },
+  { name: "职业经验", group: "生活与成长", icon: "💡", description: "工作方法与人生选择" },
+  { name: "随心随笔", group: "生活与成长", icon: "✍️", description: "想到什么，就记录什么" },
+] as const;

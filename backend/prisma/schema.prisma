@@ -1,0 +1,118 @@
+// 故事森林数据库 schema
+// 文档: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// 作者
+model Author {
+  id        Int      @id @default(autoincrement())
+  userId    Int?     @unique
+  name      String   @unique
+  avatar    String?
+  genre     String?  // 擅长类型
+  intro     String?  // 简介
+  rating    Float    @default(0)
+  works     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  stories  Story[]
+  user      User?    @relation(fields: [userId], references: [id])
+}
+
+// 故事
+model Story {
+  id          Int       @id @default(autoincrement())
+  slug        String    @unique // 用于 URL：story-1, story-2 ...
+  title       String
+  summary     String    // 简介
+  coverImage  String    // 封面图路径
+  category    String    // 主分类：科幻/悬疑/言情/历史/冒险
+  tags        String[] // 标签数组
+  wordCount   Int       @default(0)
+  content     String    // 正文（多段用 \n\n 分隔）
+  views       Int       @default(0)
+  rating      Float     @default(0)
+  ratingCount Int       @default(0)
+  published   Boolean   @default(true)
+  featured    Boolean   @default(false) // 首页推荐
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  authorId    Int
+  author      Author    @relation(fields: [authorId], references: [id])
+  favorites   Favorite[]
+  comments    Comment[]
+  ratings     Rating[]
+
+  @@index([category])
+  @@index([authorId])
+}
+
+// 用户
+model User {
+  id        Int        @id @default(autoincrement())
+  username  String     @unique
+  email     String     @unique
+  password  String     // bcrypt 哈希
+  avatar    String?
+  bio       String?
+  role      String     @default("user") // user | admin
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  favorites Favorite[]
+  comments  Comment[]
+  ratings   Rating[]
+  author    Author?
+}
+
+// 收藏
+model Favorite {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  storyId   Int
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  story     Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, storyId])
+}
+
+// 评论
+model Comment {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  storyId   Int
+  content   String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  story     Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+
+  @@index([storyId])
+}
+
+// 评分
+model Rating {
+  id        Int   @id @default(autoincrement())
+  userId    Int
+  storyId   Int
+  score     Int   // 1~5
+  user      User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  story     Story @relation(fields: [storyId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, storyId])
+}
+
+model Announcement {
+  id        Int      @id @default(autoincrement())
+  title     String
+  content   String
+  published Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
