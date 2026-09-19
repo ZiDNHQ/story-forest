@@ -9,7 +9,7 @@ app.use(cors({
   origin: process.env.CLIENT_ORIGIN?.split(",") ?? "*",
   credentials: true,
 }));
-app.use(express.json({ limit: "1mb" }));
+app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true }));
 
 // 静态资源（可选：把图片/音频放后端 serve）

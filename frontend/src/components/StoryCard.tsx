@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { StoryListItem } from "../services/api";
+import StoryMetrics from "./StoryMetrics";
 
 export default function StoryCard({ story }: { story: StoryListItem }) {
   return (
@@ -25,10 +26,7 @@ export default function StoryCard({ story }: { story: StoryListItem }) {
         <p className="text-sm text-neutral-500 mt-1 line-clamp-2">{story.summary}</p>
         <div className="flex items-center justify-between mt-auto pt-4 text-xs text-neutral-500">
           <span>{story.author.name}</span>
-          <div className="flex items-center gap-3">
-            <span>👁️ {(story.views / 1000).toFixed(1)}k</span>
-            <span>⭐ {story.rating}</span>
-          </div>
+          <StoryMetrics views={story.views} rating={story.rating} />
         </div>
       </div>
     </article>

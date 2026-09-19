@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Stories, StoryListItem } from "../services/api";
 import StoryCard from "../components/StoryCard";
 import StoryCardSkeleton from "../components/StoryCardSkeleton";
+import StoryMetrics from "../components/StoryMetrics";
 import { contentCategories } from "../data/categories";
 
 export default function Recommend() {
@@ -57,7 +58,7 @@ export default function Recommend() {
                     <div className="font-semibold truncate">{story.title}</div>
                     <div className="text-xs text-white/60 mt-1">{story.category} · {story.author.name}</div>
                   </div>
-                  <div className="ml-auto shrink-0 text-xs text-white/60">👁️ {story.views.toLocaleString()}</div>
+                  <StoryMetrics views={story.views} className="ml-auto shrink-0 text-xs" light />
                 </Link>
               ))}
           {!rankingLoading && ranking.length === 0 && <div className="py-8 text-center text-white/60">这个分类暂时还没有上榜故事</div>}

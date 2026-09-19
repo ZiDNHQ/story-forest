@@ -1,9 +1,9 @@
 import { Router } from "express";
 import {
-  listStories, rankingStories, createStory, updateStory, deleteStory, getMyProfile, getStory, listCategories, listAuthors, listAnnouncements,
+  listStories, rankingStories, createStory, updateStory, deleteStory, getMyProfile, getStory, listCategories, listAuthors, getAuthorProfile, listAnnouncements,
 } from "../controllers/storyController";
 import { adminAnnouncements, createAnnouncement, updateAnnouncement, deleteAnnouncement } from "../controllers/adminController";
-import { register, login, me } from "../controllers/authController";
+import { register, login, me, updateProfile } from "../controllers/authController";
 import {
   listFavorites, addFavorite, removeFavorite,
 } from "../controllers/favoriteController";
@@ -28,6 +28,7 @@ router.get("/profile", authRequired, getMyProfile);
 router.get("/stories/:slug", authOptional, getStory);
 router.get("/categories", listCategories);
 router.get("/authors", listAuthors);
+router.get("/authors/:id", getAuthorProfile);
 router.get("/announcements", listAnnouncements);
 
 // 故事互动：评论、评分、收藏
@@ -41,6 +42,7 @@ router.delete("/stories/:slug/favorite", removeFavorite);
 router.post("/auth/register", register);
 router.post("/auth/login", login);
 router.get("/auth/me", authRequired, me);
+router.put("/auth/me", authRequired, updateProfile);
 
 // 我的收藏
 router.get("/favorites", listFavorites);

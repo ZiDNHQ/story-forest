@@ -1,15 +1,17 @@
-import { useEffect, useState } from "react";
+import { ChangeEvent, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Profile as ProfileApi, MyProfile } from "../services/api";
+import { Auth, Profile as ProfileApi, MyProfile } from "../services/api";
 import { useAuth } from "../services/auth";
 import StoryCard from "../components/StoryCard";
 import StoryCardSkeleton from "../components/StoryCardSkeleton";
 
 export default function Profile() {
-  const { user } = useAuth();
+  const { user, refresh } = useAuth();
   const [profile, setProfile] = useState<MyProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (!user) {
@@ -22,6 +24,31 @@ export default function Profile() {
       .finally(() => setLoading(false));
   }, [user]);
 
+  async function handleAvatarChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file || !user) return;
+
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const dataUrl = typeof reader.result === "string" ? reader.result : "";
+      if (!dataUrl) return;
+
+      setUploading(true);
+      setError("");
+      try {
+        await Auth.updateProfile({ avatar: dataUrl });
+        await refresh();
+      } catch (err: unknown) {
+        const message = (err as { response?: { data?: { error?: string } } })?.response?.data?.error || "头像上传失败";
+        setError(message);
+      } finally {
+        setUploading(false);
+        if (fileInputRef.current) fileInputRef.current.value = "";
+      }
+    };
+    reader.readAsDataURL(file);
+  }
+
   if (!user) return <div className="container mx-auto px-4 py-20 text-center text-neutral-500">请先登录后查看个人主页</div>;
   if (error) return <div className="container mx-auto px-4 py-20 text-center text-red-500">{error}</div>;
 
@@ -30,7 +57,18 @@ export default function Profile() {
     <div className="container mx-auto px-4 py-10">
       <section className="rounded-2xl bg-primary p-6 md:p-8 text-white shadow-card">
         <div className="flex flex-col sm:flex-row sm:items-center gap-5">
-          <img src={user.avatar || author?.avatar || ""} alt={user.username} className="w-24 h-24 rounded-full object-cover ring-4 ring-white/20" />
+          <div className="relative">
+            <img src={user.avatar || author?.avatar || ""} alt={user.username} className="w-24 h-24 rounded-full object-cover ring-4 ring-white/20" />
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploading}
+              className="absolute -bottom-2 -right-2 rounded-full border border-white/40 bg-white/10 px-2 py-1 text-[10px] font-medium text-white backdrop-blur-sm hover:bg-white/15 disabled:cursor-not-allowed disabled:opacity-70"
+            >
+              {uploading ? "上传中" : "上传头像"}
+            </button>
+            <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarChange} />
+          </div>
           <div>
             <h1 className="text-3xl font-bold">{user.username}</h1>
             <p className="text-white/70 mt-2">{author?.intro || user.bio || "还没有作者简介"}</p>
@@ -54,7 +92,7 @@ export default function Profile() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">{Array.from({ length: 3 }).map((_, i) => <StoryCardSkeleton key={i} />)}</div>
       ) : profile?.stories.length ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {profile.stories.map((story) => <div key={story.id} className="relative"><StoryCard story={story} /><div className="absolute bottom-4 right-4 rounded-full bg-white/90 px-2 py-1 text-xs text-neutral-600 shadow">👁️ {story.views.toLocaleString()}</div></div>)}
+          {profile.stories.map((story) => <StoryCard key={story.id} story={story} />)}
         </div>
       ) : (
         <div className="rounded-xl bg-white py-16 text-center text-neutral-500 shadow-card">你还没有发布故事，写下第一篇吧。</div>

@@ -15,6 +15,11 @@ const loginSchema = z.object({
   password: z.string().min(1, "请输入密码"),
 });
 
+const updateProfileSchema = z.object({
+  avatar: z.string().trim().max(200000).nullable().optional(),
+  bio: z.string().trim().max(200).nullable().optional(),
+});
+
 function signToken(userId: number, username: string, role: string) {
   return jwt.sign({ userId, username, role }, process.env.JWT_SECRET || "dev-secret", {
     expiresIn: (process.env.JWT_EXPIRES_IN || "7d") as jwt.SignOptions["expiresIn"],
@@ -73,6 +78,25 @@ export async function me(req: Request, res: Response) {
     select: { id: true, username: true, email: true, avatar: true, bio: true, role: true },
   });
   if (!user) return res.status(404).json({ error: "用户不存在" });
+  return res.json({ user });
+}
+
+// PUT /api/auth/me
+export async function updateProfile(req: Request, res: Response) {
+  if (!req.user) return res.status(401).json({ error: "未登录" });
+  const parsed = updateProfileSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.issues[0].message });
+
+  const { avatar, bio } = parsed.data;
+  const user = await prisma.user.update({
+    where: { id: req.user.userId },
+    data: {
+      ...(avatar !== undefined ? { avatar: avatar || null } : {}),
+      ...(bio !== undefined ? { bio: bio || null } : {}),
+    },
+    select: { id: true, username: true, email: true, avatar: true, bio: true, role: true },
+  });
+
   return res.json({ user });
 }
 

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Stories, StoryListItem, Author, Announcement, Announcements } from "../services/api";
 import StoryCard from "../components/StoryCard";
 import StoryCardSkeleton from "../components/StoryCardSkeleton";
+import StoryMetrics from "../components/StoryMetrics";
 import { contentCategories } from "../data/categories";
 
 const homeSections = [
@@ -17,7 +18,11 @@ export default function Home() {
   const [ranking, setRanking] = useState<StoryListItem[]>([]);
   const [authors, setAuthors] = useState<Author[]>([]);
   const [sectionStories, setSectionStories] = useState<Record<string, StoryListItem[]>>({});
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(1);
+  const [visibleCount, setVisibleCount] = useState(15);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [subEmail, setSubEmail] = useState("");
   const [subscribed, setSubscribed] = useState(false);
@@ -35,6 +40,9 @@ export default function Home() {
       .then(([data, authorData, rankingData, announcementData, sections]) => {
         setFeatured(data.items.filter((s) => s.featured));
         setLatest(data.items);
+        setPage(data.page);
+        setPages(data.pages);
+        setVisibleCount(Math.min(15, data.items.length));
         setAuthors(authorData.authors);
         setRanking(rankingData.items);
         setAnnouncements(announcementData.items);
@@ -53,14 +61,32 @@ export default function Home() {
   }
 
   const announcementItems = useMemo(() => {
+    const all = [...latest];
     if (announcementTab === "popular") {
-      return [...latest].sort((a, b) => b.views - a.views).slice(0, 15);
+      return all.sort((a, b) => b.views - a.views).slice(0, visibleCount);
     }
     if (announcementTab === "favorite") {
-      return [...latest].sort((a, b) => b.rating - a.rating || b.ratingCount - a.ratingCount).slice(0, 15);
+      return all.sort((a, b) => b.rating - a.rating || b.ratingCount - a.ratingCount).slice(0, visibleCount);
     }
-    return latest.slice(0, 15);
-  }, [announcementTab, latest]);
+    return all.slice(0, visibleCount);
+  }, [announcementTab, latest, visibleCount]);
+
+  async function handleLoadMore() {
+    if (loadingMore || page >= pages) return;
+    setLoadingMore(true);
+    try {
+      const nextPage = page + 1;
+      const data = await Stories.list({ page: nextPage, limit: 15 });
+      setLatest((prev) => [...prev, ...data.items]);
+      setPage(data.page);
+      setPages(data.pages);
+      setVisibleCount((prev) => prev + data.items.length);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "加载更多失败");
+    } finally {
+      setLoadingMore(false);
+    }
+  }
 
   if (error) return <div className="container mx-auto px-4 py-20 text-center text-red-500">{error}</div>;
 
@@ -89,7 +115,7 @@ export default function Home() {
             晓风吹，羽翼飞，少年少年，你何时归？
           </p>
           <div className="flex flex-wrap gap-3 fade-in" style={{ animationDelay: "0.3s" }}>
-            <Link to="/category" className="px-6 py-3 min-h-12 inline-flex items-center bg-amber-400 text-[#263b35] font-semibold rounded-full shadow-lg shadow-black/15 hover:bg-amber-300 transition">
+            <Link to="/novels" className="px-6 py-3 min-h-12 inline-flex items-center bg-amber-400 text-[#263b35] font-semibold rounded-full shadow-lg shadow-black/15 hover:bg-amber-300 transition">
               开始浏览
             </Link>
             <Link to="/recommend" className="px-6 py-3 min-h-12 inline-flex items-center border border-white/65 text-white rounded-full hover:bg-white/10 transition">
@@ -107,7 +133,7 @@ export default function Home() {
             {contentCategories.filter((category) => category.group === "小说阅读").map((category) => (
               <Link
                 key={category.name}
-                to={`/category?cat=${encodeURIComponent(category.name)}`}
+                to={`/novels?cat=${encodeURIComponent(category.name)}`}
                 className="group flex items-center gap-3 rounded-lg bg-white/95 p-3 md:p-4 shadow-card hover:-translate-y-1 hover:shadow-card-hover transition"
               >
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-cyan-100 text-lg">
@@ -129,7 +155,7 @@ export default function Home() {
           <div className="flex items-center gap-3 rounded-lg bg-[#e5f1fa] px-4 py-2.5 text-sm text-secondary">
             <span className="rounded-full bg-secondary px-2 py-0.5 text-xs text-white">公告</span>
             <span className="truncate">{announcements[0]?.content || "欢迎来到故事森林，发现新故事，也欢迎登录后分享你的作品。"}</span>
-            <Link to="/publish" className="ml-auto shrink-0 text-xs hover:underline">立即发布 →</Link>
+            <Link to="/publish" className="ml-auto shrink-0 text-xs hover:underline">立即发布</Link>
           </div>
         </div>
       </section>
@@ -137,8 +163,8 @@ export default function Home() {
       {/* 门户动态列表 */}
       <section className="pb-4">
         <div className="container mx-auto px-4">
-          <div className="rounded-xl bg-white/90 p-4 md:p-5 shadow-card">
-            <div className="flex items-center gap-5 border-b border-neutral-100 pb-3">
+          <div className="rounded-xl bg-white/90 p-3 md:p-4 shadow-card">
+            <div className="flex items-center gap-4 border-b border-neutral-100 pb-2">
               {[
                 { key: "recent" as const, label: "最近更新" },
                 { key: "popular" as const, label: "热门推荐" },
@@ -147,26 +173,33 @@ export default function Home() {
                 <button
                   key={tab.key}
                   onClick={() => setAnnouncementTab(tab.key)}
-                  className={`relative pb-2 text-sm md:text-base transition ${announcementTab === tab.key ? "font-semibold text-pink-500" : "text-neutral-500 hover:text-primary"}`}
+                  className={`relative pb-1.5 text-sm md:text-base transition ${announcementTab === tab.key ? "font-semibold text-pink-500" : "text-neutral-500 hover:text-primary"}`}
                 >
                   {tab.label}
                   {announcementTab === tab.key && <span className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-pink-400" />}
                 </button>
               ))}
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-4">
               {loading
                 ? Array.from({ length: 15 }).map((_, index) => <div key={index} className="my-3 h-5 rounded skeleton" />)
                 : announcementItems.map((story, index) => (
-                    <Link key={story.id} to={`/story/${story.slug}`} className="group flex min-w-0 items-center gap-2 border-b border-neutral-50 py-3 text-sm text-neutral-600 hover:text-secondary">
+                    <Link key={story.id} to={`/story/${story.slug}`} className="group flex min-w-0 items-center gap-2 border-b border-neutral-50 py-2 text-sm text-neutral-600 hover:text-secondary">
                       <span className={`flex h-5 min-w-5 items-center justify-center rounded px-1 text-xs ${index < 3 ? "bg-pink-50 text-pink-500" : "bg-neutral-100 text-neutral-400"}`}>{index + 1}</span>
                       <span className="truncate group-hover:underline">{story.title}</span>
                     </Link>
                   ))}
             </div>
             {!loading && announcementItems.length === 0 && <div className="py-8 text-center text-neutral-400">暂时还没有内容</div>}
-            {!loading && announcementItems.length > 0 && (
-              <Link to="/novels" className="mx-auto mt-4 block w-fit text-sm text-neutral-400 hover:text-secondary">›　加载更多</Link>
+            {!loading && latest.length > 0 && page < pages && (
+              <button
+                type="button"
+                onClick={handleLoadMore}
+                disabled={loadingMore}
+                className="mx-auto mt-4 block w-fit text-sm text-neutral-400 hover:text-secondary disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {loadingMore ? "正在加载..." : "›　加载更多"}
+              </button>
             )}
           </div>
         </div>
@@ -189,7 +222,7 @@ export default function Home() {
                     <h3 className="font-bold text-primary">{section.title}</h3>
                     <p className="text-xs text-neutral-400 mt-1">{section.description}</p>
                   </div>
-                  <Link to={section.path} className="text-xs text-secondary hover:underline">更多 →</Link>
+                  <Link to={section.path} className="text-xs text-secondary hover:underline">更多</Link>
                 </div>
                 {loading ? (
                   <div className="space-y-3 py-2">{Array.from({ length: 3 }).map((_, index) => <div key={index} className="h-5 rounded skeleton" />)}</div>
@@ -199,7 +232,7 @@ export default function Home() {
                       <Link key={story.id} to={`/story/${story.slug}`} className="flex items-center gap-3 rounded-lg py-2 hover:bg-neutral-50 group">
                         <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded text-xs ${index < 3 ? "bg-pink-50 text-pink-500" : "bg-neutral-100 text-neutral-400"}`}>{index + 1}</span>
                         <span className="min-w-0 flex-1 truncate text-sm text-neutral-700 group-hover:text-secondary">{story.title}</span>
-                        <span className="shrink-0 text-xs text-neutral-400">👁️ {story.views.toLocaleString()}</span>
+                        <StoryMetrics views={story.views} className="shrink-0 text-xs" />
                       </Link>
                     ))}
                   </div>
@@ -220,7 +253,7 @@ export default function Home() {
             <h2 className="text-2xl md:text-3xl font-bold text-primary">精选故事</h2>
             <p className="text-neutral-500 text-sm mt-1">根据读者喜爱度精选的故事</p>
           </div>
-          <Link to="/recommend" className="text-secondary hover:underline text-sm">查看更多 →</Link>
+          <Link to="/recommend" className="text-secondary hover:underline text-sm">查看更多</Link>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {loading
@@ -242,7 +275,7 @@ export default function Home() {
               <h2 className="text-2xl md:text-3xl font-bold text-primary">阅读排行榜</h2>
               <p className="text-neutral-500 text-sm mt-1">根据真实阅读量实时更新</p>
             </div>
-            <Link to="/recommend" className="text-secondary hover:underline text-sm">查看全部 →</Link>
+            <Link to="/recommend" className="text-secondary hover:underline text-sm">查看全部</Link>
           </div>
           <div className="grid md:grid-cols-2 lg:grid-cols-5 gap-3">
             {loading
@@ -252,7 +285,7 @@ export default function Home() {
                     <span className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center font-bold ${index < 3 ? "bg-amber-400 text-[#263b35]" : "bg-neutral-200 text-neutral-600"}`}>{index + 1}</span>
                     <div className="min-w-0">
                       <div className="font-semibold text-primary truncate group-hover:text-secondary">{story.title}</div>
-                      <div className="text-xs text-neutral-500 mt-1">{story.author.name} · 👁️ {story.views.toLocaleString()}</div>
+                      <div className="text-xs text-neutral-500 mt-1 flex items-center gap-2">{story.author.name} · <StoryMetrics views={story.views} className="text-xs" /></div>
                     </div>
                   </Link>
                 ))}
@@ -297,7 +330,7 @@ export default function Home() {
             <h2 className="text-2xl md:text-3xl font-bold text-primary">最新上架</h2>
             <p className="text-neutral-500 text-sm mt-1">刚刚加入故事森林的新作品</p>
           </div>
-          <Link to="/category" className="text-secondary hover:underline text-sm">更多故事 →</Link>
+          <Link to="/novels" className="text-secondary hover:underline text-sm">更多故事</Link>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {loading
@@ -318,12 +351,12 @@ export default function Home() {
             <h2 className="text-2xl md:text-3xl font-bold text-primary mb-6 text-center">优秀作者</h2>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
               {authors.slice(0, 4).map((a, i) => (
-                <div key={a.id} className="text-center fade-in-up" style={{ animationDelay: `${i * 0.1}s` }}>
-                  <img src={a.avatar || ""} alt={a.name} className="w-20 h-20 rounded-full object-cover mx-auto mb-3 hover:scale-110 transition-transform" />
+                <Link to={`/author/${a.id}`} key={a.id} className="block text-center fade-in-up" style={{ animationDelay: `${i * 0.1}s` }}>
+                  <img src={a.avatar || "/images/主.jpg"} alt={a.name} className="w-20 h-20 rounded-full object-cover mx-auto mb-3 hover:scale-110 transition-transform" />
                   <div className="font-bold text-primary">{a.name}</div>
-                  <div className="text-xs text-neutral-500 mt-1">{a.genre} · ⭐ {a.rating}</div>
+                  <div className="text-xs text-neutral-500 mt-1 flex items-center justify-center gap-2">{a.genre || "故事作者"} · <StoryMetrics rating={a.rating} className="text-xs" /></div>
                   <p className="text-sm text-neutral-400 mt-2 line-clamp-2">{a.intro}</p>
-                </div>
+                </Link>
               ))}
             </div>
           </div>

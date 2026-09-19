@@ -1,14 +1,18 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import StoryCard from "../components/StoryCard";
 import StoryCardSkeleton from "../components/StoryCardSkeleton";
 import { Stories, StoryListItem } from "../services/api";
 import { contentCategories } from "../data/categories";
+import StoryMetrics from "../components/StoryMetrics";
 
 const novelCategories = contentCategories.filter((category) => category.group === "小说阅读");
 
 export default function NovelHub() {
-  const [activeCategory, setActiveCategory] = useState("全部");
+  const [searchParams] = useSearchParams();
+  const requestedCategory = searchParams.get("cat");
+  const initialCategory = novelCategories.some((category) => category.name === requestedCategory) ? requestedCategory! : "全部";
+  const [activeCategory, setActiveCategory] = useState(initialCategory);
   const [items, setItems] = useState<StoryListItem[]>([]);
   const [ranking, setRanking] = useState<StoryListItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -75,7 +79,7 @@ export default function NovelHub() {
                       <div className="font-semibold truncate">{story.title}</div>
                       <div className="text-xs text-white/60 mt-1">{story.category} · {story.author.name}</div>
                     </div>
-                    <div className="ml-auto shrink-0 text-xs text-white/60">👁️ {story.views.toLocaleString()}</div>
+                    <StoryMetrics views={story.views} className="ml-auto shrink-0 text-xs" light />
                   </Link>
                 ))}
             {!rankingLoading && ranking.length === 0 && <div className="py-8 text-center text-white/60">当前分类还没有小说上榜</div>}
@@ -91,7 +95,7 @@ export default function NovelHub() {
             <div className="text-4xl mb-3">📖</div>
             <h2 className="text-xl font-bold text-primary">这个小说分类还没有作品</h2>
             <p className="text-neutral-500 mt-2">写下你的第一篇小说吧。</p>
-            <Link to="/publish?category=科幻" className="inline-block mt-5 text-secondary hover:underline">开始创作 →</Link>
+            <Link to="/publish?category=科幻" className="inline-block mt-5 text-secondary hover:underline">开始创作</Link>
           </div>
         )}
       </main>

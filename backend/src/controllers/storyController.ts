@@ -26,14 +26,18 @@ export async function listStories(req: Request, res: Response) {
   const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 12));
   const category = req.query.category as string | undefined;
   const q = req.query.q as string | undefined;
+  const tag = req.query.tag as string | undefined;
 
   const where: Prisma.StoryWhereInput = { published: true };
   if (category && category !== "全部") where.category = category;
+  if (tag) where.tags = { has: tag };
   if (q) {
     where.OR = [
       { title: { contains: q, mode: "insensitive" } },
       { summary: { contains: q, mode: "insensitive" } },
-      { tags: { has: q } },
+      { category: { contains: q, mode: "insensitive" } },
+      { tags: { hasSome: [q] } },
+      { author: { is: { name: { contains: q, mode: "insensitive" } } } },
     ];
   }
 
@@ -211,6 +215,39 @@ export async function listAuthors(_req: Request, res: Response) {
   return res.json({ authors });
 }
 
+// GET /api/authors/:id
+export async function getAuthorProfile(req: Request, res: Response) {
+  const authorId = Number(req.params.id);
+  if (!Number.isFinite(authorId) || authorId <= 0) return res.status(400).json({ error: "作者 ID 不正确" });
+
+  const author = await prisma.author.findUnique({
+    where: { id: authorId },
+    include: {
+      stories: {
+        where: { published: true },
+        orderBy: { createdAt: "desc" },
+        select: storyListSelect,
+      },
+    },
+  });
+
+  if (!author) return res.status(404).json({ error: "作者不存在" });
+
+  return res.json({
+    author: {
+      id: author.id,
+      name: author.name,
+      avatar: author.avatar,
+      genre: author.genre,
+      intro: author.intro,
+      rating: author.rating,
+      works: author.works,
+    },
+    stories: author.stories,
+    totalViews: author.stories.reduce((sum, story) => sum + story.views, 0),
+  });
+}
+
 const storyListSelect = {
   id: true,
   slug: true,
@@ -224,5 +261,7 @@ const storyListSelect = {
   rating: true,
   ratingCount: true,
   featured: true,
+  createdAt: true,
+  _count: { select: { favorites: true, comments: true } },
   author: { select: { id: true, name: true } },
 } as const;

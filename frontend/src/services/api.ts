@@ -35,6 +35,8 @@ export interface StoryListItem {
   rating: number;
   ratingCount: number;
   featured: boolean;
+  createdAt: string;
+  _count: { favorites: number; comments: number };
   author: { id: number; name: string };
 }
 
@@ -79,7 +81,7 @@ export interface Announcement {
 
 // === 故事 API ===
 export const Stories = {
-  list: (params: { page?: number; limit?: number; category?: string; q?: string } = {}) =>
+  list: (params: { page?: number; limit?: number; category?: string; q?: string; tag?: string } = {}) =>
     api
       .get<{ items: StoryListItem[]; page: number; limit: number; total: number; pages: number }>(
         "/stories",
@@ -106,6 +108,8 @@ export const Stories = {
   categories: () =>
     api.get<{ categories: { name: string; count: number }[] }>("/categories").then((r) => r.data),
   authors: () => api.get<{ authors: Author[] }>("/authors").then((r) => r.data),
+  authorProfile: (id: number) =>
+    api.get<{ author: Author | null; stories: StoryListItem[]; totalViews: number }>(`/authors/${id}`).then((r) => r.data),
   comments: (slug: string) =>
     api.get<{ items: Comment[] }>(`/stories/${slug}/comments`).then((r) => r.data),
   createComment: (slug: string, content: string) =>
@@ -140,6 +144,8 @@ export const Auth = {
   login: (body: { account: string; password: string }) =>
     api.post<{ token: string; user: User }>("/auth/login", body).then((r) => r.data),
   me: () => api.get<{ user: User }>("/auth/me").then((r) => r.data),
+  updateProfile: (body: { avatar?: string | null; bio?: string | null }) =>
+    api.put<{ user: User }>("/auth/me", body).then((r) => r.data),
 };
 
 // === 我的收藏 ===

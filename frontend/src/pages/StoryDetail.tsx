@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { Stories, StoryDetail as StoryDetailType, Comment } from "../services/api";
 import { useAuth } from "../services/auth";
+import StoryMetrics from "../components/StoryMetrics";
 
 export default function StoryDetail() {
   const { slug = "" } = useParams();
@@ -82,16 +83,16 @@ export default function StoryDetail() {
       <section className="pt-8 pb-10 bg-primary">
         <div className="container mx-auto px-4 text-white">
           <div className="text-sm text-white/70 mb-2">
-            <Link to="/" className="hover:text-white">首页</Link> / <Link to={`/category?cat=${encodeURIComponent(story.category)}`} className="hover:text-white">{story.category}</Link>
+            <Link to="/" className="hover:text-white">首页</Link> / <Link to="/novels" className="hover:text-white">{story.category}</Link>
           </div>
           <h1 className="text-3xl md:text-4xl font-bold mb-3">{story.title}</h1>
           <div className="flex items-center flex-wrap gap-3 text-white/80 text-sm">
-            <img src={story.author.avatar || ""} alt={story.author.name} className="w-8 h-8 rounded-full object-cover" />
-            <span>{story.author.name}</span>
+            <Link to={`/author/${story.author.id}`} className="flex items-center gap-2 hover:text-white">
+              <img src={story.author.avatar || ""} alt={story.author.name} className="w-8 h-8 rounded-full object-cover" />
+              <span>{story.author.name}</span>
+            </Link>
             <span>·</span>
-            <span>👁️ {(story.views / 1000).toFixed(1)}k</span>
-            <span>·</span>
-            <span>⭐ {story.rating}</span>
+            <StoryMetrics views={story.views} rating={story.rating} className="text-white/80" light />
             <span>·</span>
             <span>{story.wordCount} 字</span>
           </div>
@@ -128,13 +129,13 @@ export default function StoryDetail() {
           <aside className="space-y-6">
             <div className="bg-white rounded-xl shadow-card p-6">
               <h3 className="font-bold text-primary mb-3">作者</h3>
-              <div className="flex items-center gap-3">
+              <Link to={`/author/${story.author.id}`} className="flex items-center gap-3 hover:opacity-90">
                 <img src={story.author.avatar || ""} alt="" className="w-12 h-12 rounded-full object-cover" />
                 <div>
-                  <div className="font-medium">{story.author.name}</div>
+                  <div className="font-medium text-primary">{story.author.name}</div>
                   <div className="text-xs text-neutral-500">{story.author.genre} · {story.author.works} 部作品</div>
                 </div>
-              </div>
+              </Link>
               <p className="text-sm text-neutral-500 mt-3">{story.author.intro}</p>
             </div>
 
@@ -142,7 +143,13 @@ export default function StoryDetail() {
               <h3 className="font-bold text-primary mb-3">标签</h3>
               <div className="flex flex-wrap gap-2">
                 {story.tags.map((t) => (
-                  <span key={t} className="px-2 py-1 bg-neutral-100 text-neutral-600 text-xs rounded">{t}</span>
+                  <Link
+                    key={t}
+                    to={`/tag?tag=${encodeURIComponent(t)}`}
+                    className="px-2 py-1 bg-neutral-100 text-neutral-600 text-xs rounded hover:bg-secondary/10 hover:text-secondary transition"
+                  >
+                    {t}
+                  </Link>
                 ))}
               </div>
             </div>
