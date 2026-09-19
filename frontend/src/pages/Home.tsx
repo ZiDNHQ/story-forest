@@ -95,8 +95,8 @@ export default function Home() {
       {/* Hero */}
       <section className="relative min-h-[480px] md:min-h-[600px] overflow-hidden">
         <video
-          src="/videos/bg.mp4"
-          poster="/images/主.jpg"
+          src={import.meta.env.VITE_HERO_VIDEO_URL || "/videos/bg.mp4"}
+          poster={import.meta.env.VITE_HERO_VIDEO_POSTER || "/images/主.jpg"}
           autoPlay
           muted
           loop

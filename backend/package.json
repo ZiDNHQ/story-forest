@@ -8,21 +8,26 @@
     "build": "prisma generate && tsc",
     "start": "node dist/server.js",
     "prisma:generate": "prisma generate",
-    "prisma:migrate": "prisma migrate dev --name init",
+    "prisma:migrate": "node scripts/assert-dev-db.cjs && prisma migrate dev --name init",
     "prisma:deploy": "prisma migrate deploy",
     "db:studio": "prisma studio",
-    "seed": "tsx prisma/seed.ts"
+    "seed": "node scripts/assert-dev-db.cjs && tsx prisma/seed.ts",
+    "db:backup": "powershell -ExecutionPolicy Bypass -File scripts/backup-db.ps1"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1136.0",
     "@prisma/client": "^5.18.0",
     "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
     "express": "^4.19.2",
+    "express-rate-limit": "^8.7.0",
+    "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.2",
+    "pino-http": "^11.0.0",
     "zod": "^3.23.8"
   },
   "devDependencies": {

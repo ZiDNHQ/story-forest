@@ -12,6 +12,7 @@ import {
 } from "../controllers/commentController";
 import { authRequired, authOptional } from "../middleware/auth";
 import { adminRequired } from "../middleware/admin";
+import { uploadAsset } from "../controllers/assetController";
 
 const router = Router();
 
@@ -43,6 +44,7 @@ router.post("/auth/register", register);
 router.post("/auth/login", login);
 router.get("/auth/me", authRequired, me);
 router.put("/auth/me", authRequired, updateProfile);
+router.post("/assets", authRequired, uploadAsset);
 
 // 我的收藏
 router.get("/favorites", listFavorites);

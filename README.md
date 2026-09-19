@@ -60,7 +60,7 @@
 - 删除故事
 - 管理员接口由 JWT 和 `adminRequired` 中间件保护
 
-当前需要注意：后端管理员 API 已实现，但前端 `App.tsx` 尚未注册 `/admin` 页面。管理员用户虽然会在顶部看到“管理”入口，但目前还没有对应的前端管理工作台页面。
+前端已接入 `/admin` 管理工作台和管理员路由守卫，服务端仍会再次校验管理员角色。
 
 ## 二、技术栈
 
@@ -479,19 +479,152 @@ GET http://localhost:4000/api/health
 
 ## 十三、当前已知事项
 
-1. 管理员后端接口已经存在，但前端 `/admin` 管理页面尚未接入路由。
+1. 管理员工作台目前管理已发布故事；未发布内容的专用审核列表仍可继续扩展。
 2. 代码专区和生活专区的分类是独立 URL，但共用页面组件，不是每个分类一个 `.tsx` 文件。
-3. `GET /stories/ranking` 当前主要按浏览量和评分排序；代码/生活专区的“点赞”和“评论”排序在前端使用列表返回的 `_count` 数据完成。
-4. 头像采用 Data URL 保存，适合开发和小规模使用；生产环境建议改为对象存储或文件存储。
-5. 首页背景视频、图片和音乐属于前端 `public` 静态资源，部署时需要一起发布。
-6. 当前没有自动化单元测试或端到端测试，主要通过 TypeScript 构建、接口检查和浏览器手动验证。
+3. `GET /stories/ranking` 主要按浏览量和评分排序；代码/生活专区支持通过 `sort` 参数由后端按更新、浏览、收藏和评论排序。
+4. 未配置对象存储时，头像和封面仍会回退为 Data URL；生产环境建议配置 S3 兼容存储。
+5. 首页背景视频默认使用前端 `public` 资源，也可以通过 `VITE_HERO_VIDEO_URL` 配置对象存储或 CDN 地址。
+6. Playwright 关键流程测试已经加入并验证通过；目前仍缺少更完整的单元测试和管理员端到端测试。
+7. 后端 `tsconfig.json` 已移除新版 TypeScript 弃用的 `moduleResolution=node`、`baseUrl` 和未使用的路径别名配置。
 
 ## 十四、后续建议
 
-- 增加真正的管理员前端工作台和管理员路由守卫
-- 为故事列表增加后端排序参数，减少前端一次性加载后的排序成本
-- 为分页列表补充统一的加载失败和重试状态
-- 将头像、封面和视频迁移到对象存储
-- 增加 Playwright 端到端测试，覆盖登录、发布、标签筛选、作者主页和排序
-- 生产环境增加日志、限流、CSRF/CORS 策略和数据库备份
-- 为数据库迁移和 seed 增加明确的开发/生产保护机制
+- 增加未发布故事审核列表和批量管理
+- 为管理员工作台增加公告创建表单
+- 补充管理员权限、对象存储上传和备份恢复的端到端测试
+- 将所有生产资源统一迁移到对象存储和 CDN
+- 增加数据库备份恢复演练和监控告警
+- 为生产环境补充更细粒度的登录限流、WAF 和审计日志
+
+## 十五、管理员工作台
+
+管理员使用普通登录入口登录，登录后的 JWT 中包含 `role=admin` 时才可以访问 `/admin`。前端 `AdminRoute` 会检查当前用户角色，未登录或普通用户会被重定向到首页。
+
+管理员工作台目前支持：
+
+- 查看已发布故事
+- 修改故事标题和简介
+- 删除故事
+- 查看公告
+- 编辑公告标题和内容
+- 删除公告
+
+后端对应接口由 `authRequired` 和 `adminRequired` 共同保护。生产环境仍应在服务端进行权限校验，不能只依赖前端路由守卫。
+
+## 十六、后端排序和分页错误处理
+
+故事列表支持后端排序参数：
+
+```text
+GET /api/stories?sort=updated
+GET /api/stories?sort=views
+GET /api/stories?sort=favorites
+GET /api/stories?sort=comments
+```
+
+代码专区和生活专区会把排序请求直接传给后端，不再先加载多个分类后全部在浏览器中排序。排序栏请求失败时会显示“重新加载”，并通过 retry key 重新发起请求。
+
+## 十七、对象存储
+
+项目新增 S3 兼容对象存储适配层，支持 AWS S3、Cloudflare R2、MinIO 等兼容服务。后端接口为：
+
+```text
+POST /api/assets
+```
+
+请求体：
+
+```json
+{
+	"dataUrl": "data:image/png;base64,...",
+	"type": "avatar"
+}
+```
+
+`type` 可选：`avatar`、`cover`、`video`。
+
+相关环境变量：
+
+```env
+STORAGE_PROVIDER="s3"
+STORAGE_BUCKET="story-forest"
+STORAGE_REGION="auto"
+STORAGE_ENDPOINT="https://your-s3-compatible-endpoint"
+STORAGE_PUBLIC_BASE_URL="https://cdn.example.com"
+AWS_ACCESS_KEY_ID="..."
+AWS_SECRET_ACCESS_KEY="..."
+```
+
+未配置对象存储时，开发环境头像上传会回退为数据库 Data URL，以保持本地开发可用。生产环境建议配置对象存储后再上传头像、封面和视频，避免把大文件写入 PostgreSQL。
+
+## 十八、安全配置
+
+后端已接入：
+
+- Helmet 安全响应头
+- `express-rate-limit` 全局请求限流
+- `pino-http` 请求日志
+- `CLIENT_ORIGIN` 白名单 CORS
+- 非 GET 请求的 Origin 来源校验
+- JWT Bearer 鉴权和管理员角色校验
+
+可通过以下环境变量调整：
+
+```env
+RATE_LIMIT_MAX="300"
+CLIENT_ORIGIN="http://localhost:5173,https://your-domain.example"
+```
+
+当前 JWT 通过 Authorization 请求头传递，不使用 Cookie，因此 CSRF 风险较低；来源校验仍作为额外保护。生产部署时还应在反向代理层配置 HTTPS、请求体大小、WAF 和更细分的登录接口限流。
+
+## 十九、数据库迁移、备份和 seed 保护
+
+开发迁移和 seed 会执行具有破坏性的数据库操作。项目新增 `backend/scripts/assert-dev-db.cjs`：
+
+- 生产环境默认拒绝 `prisma migrate dev`
+- 生产环境默认拒绝 `seed`
+- 生产环境连接本机数据库时拒绝执行
+- 只有显式设置 `ALLOW_DESTRUCTIVE_DB_COMMANDS=true` 才允许例外操作
+
+数据库备份需要本机安装 PostgreSQL 的 `pg_dump`：
+
+```powershell
+npm run db:backup
+```
+
+备份文件默认写入 `backend/backups/`，文件名包含时间戳。生产环境建议使用云数据库自动备份、定期恢复演练和异地备份，不要只依赖本地 SQL 文件。
+
+## 二十、Playwright 端到端测试
+
+前端已加入 Playwright 配置和测试，覆盖：
+
+- 登录并进入个人主页
+- 从故事详情点击标签并打开标签筛选页
+- 代码专区切换浏览量排序并确认请求包含 `sort=views`
+- 登录用户打开发布页面
+- 从故事详情进入作者主页
+
+首次安装浏览器：
+
+```bash
+cd frontend
+npx playwright install chromium
+```
+
+运行测试前需要启动数据库、后端和前端：
+
+```bash
+cd frontend
+npm run test:e2e
+```
+
+可用环境变量覆盖测试账号和地址：
+
+```powershell
+$env:E2E_BASE_URL="http://localhost:5173"
+$env:E2E_ACCOUNT="admin@storyforest.local"
+$env:E2E_PASSWORD="admin123"
+npm run test:e2e
+```
+
+测试账号只应用于本地或专用测试数据库，不能使用生产账号。

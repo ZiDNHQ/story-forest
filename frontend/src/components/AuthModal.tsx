@@ -36,7 +36,7 @@ export default function AuthModal({ mode, onClose }: { mode: "login" | "register
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="modal-backdrop absolute inset-0" onClick={onClose} />
-      <div className="bg-white rounded-xl shadow-xl w-full max-w-md p-6 relative z-10 fade-in">
+      <div role="dialog" aria-modal="true" aria-label={mode === "login" ? "登录" : "注册"} className="bg-white rounded-xl shadow-xl w-full max-w-md p-6 relative z-10 fade-in">
         <button onClick={onClose} className="absolute top-4 right-4 text-neutral-500 hover:text-neutral-800">✕</button>
         <h2 className="text-2xl font-bold text-center mb-6">
           {mode === "login" ? "登录" : "注册"}
@@ -44,9 +44,10 @@ export default function AuthModal({ mode, onClose }: { mode: "login" | "register
         <form onSubmit={submit} className="space-y-4">
           {mode === "register" && (
             <div>
-              <label className="block text-sm font-medium text-neutral-700 mb-1">用户名</label>
+              <label htmlFor="register-username" className="block text-sm font-medium text-neutral-700 mb-1">用户名</label>
               <input
                 type="text"
+                id="register-username"
                 required
                 value={form.username}
                 onChange={update("username")}
@@ -56,11 +57,12 @@ export default function AuthModal({ mode, onClose }: { mode: "login" | "register
             </div>
           )}
           <div>
-            <label className="block text-sm font-medium text-neutral-700 mb-1">
+            <label htmlFor="auth-account" className="block text-sm font-medium text-neutral-700 mb-1">
               {mode === "login" ? "邮箱 / 用户名" : "邮箱"}
             </label>
             <input
               type={mode === "login" ? "text" : "email"}
+              id="auth-account"
               required
               value={mode === "login" ? form.email || form.username : form.email}
               onChange={update("email")}
@@ -69,9 +71,10 @@ export default function AuthModal({ mode, onClose }: { mode: "login" | "register
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-neutral-700 mb-1">密码</label>
+            <label htmlFor="auth-password" className="block text-sm font-medium text-neutral-700 mb-1">密码</label>
             <input
               type="password"
+              id="auth-password"
               required
               value={form.password}
               onChange={update("password")}
@@ -81,9 +84,10 @@ export default function AuthModal({ mode, onClose }: { mode: "login" | "register
           </div>
           {mode === "register" && (
             <div>
-              <label className="block text-sm font-medium text-neutral-700 mb-1">确认密码</label>
+              <label htmlFor="auth-confirm" className="block text-sm font-medium text-neutral-700 mb-1">确认密码</label>
               <input
                 type="password"
+                id="auth-confirm"
                 required
                 value={form.confirm}
                 onChange={update("confirm")}

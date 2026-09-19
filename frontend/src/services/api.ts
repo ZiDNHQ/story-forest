@@ -81,7 +81,7 @@ export interface Announcement {
 
 // === 故事 API ===
 export const Stories = {
-  list: (params: { page?: number; limit?: number; category?: string; q?: string; tag?: string } = {}) =>
+  list: (params: { page?: number; limit?: number; category?: string; q?: string; tag?: string; sort?: "updated" | "views" | "favorites" | "comments" } = {}) =>
     api
       .get<{ items: StoryListItem[]; page: number; limit: number; total: number; pages: number }>(
         "/stories",
@@ -146,6 +146,11 @@ export const Auth = {
   me: () => api.get<{ user: User }>("/auth/me").then((r) => r.data),
   updateProfile: (body: { avatar?: string | null; bio?: string | null }) =>
     api.put<{ user: User }>("/auth/me", body).then((r) => r.data),
+};
+
+export const Assets = {
+  upload: (dataUrl: string, type: "avatar" | "cover" | "video") =>
+    api.post<{ url: string }>("/assets", { dataUrl, type }).then((r) => r.data),
 };
 
 // === 我的收藏 ===

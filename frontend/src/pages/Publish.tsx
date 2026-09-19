@@ -1,13 +1,13 @@
-import { useState } from "react";
+import { ChangeEvent, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Stories } from "../services/api";
+import { Assets, Stories } from "../services/api";
 import { useAuth } from "../services/auth";
 import { contentCategories } from "../data/categories";
 
 const categories = contentCategories;
 
 export default function Publish() {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const requestedCategory = contentCategories.some((category) => category.name === searchParams.get("category"))
@@ -16,13 +16,44 @@ export default function Publish() {
   const [form, setForm] = useState({ title: "", summary: "", category: requestedCategory, tags: "", coverImage: "/images/主.jpg", content: "" });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [uploadingCover, setUploadingCover] = useState(false);
 
+  if (authLoading) {
+    return <div className="container mx-auto px-4 py-20 text-center text-neutral-500">正在验证登录状态...</div>;
+  }
   if (!user) {
     return <div className="container mx-auto px-4 py-20 text-center text-neutral-500">请先登录后发布故事</div>;
   }
 
   function update(field: keyof typeof form, value: string) {
     setForm((current) => ({ ...current, [field]: value }));
+  }
+
+  async function uploadCover(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const dataUrl = typeof reader.result === "string" ? reader.result : "";
+      if (!dataUrl) return;
+      setUploadingCover(true);
+      setError("");
+      try {
+        const { url } = await Assets.upload(dataUrl, "cover");
+        update("coverImage", url);
+      } catch (uploadError: unknown) {
+        const status = (uploadError as { response?: { status?: number } }).response?.status;
+        if (status === 503) {
+          update("coverImage", dataUrl);
+        } else {
+          setError("封面上传失败");
+        }
+      } finally {
+        setUploadingCover(false);
+        event.target.value = "";
+      }
+    };
+    reader.readAsDataURL(file);
   }
 
   async function submit(e: React.FormEvent) {
@@ -64,6 +95,11 @@ export default function Publish() {
             <input value={form.tags} onChange={(e) => update("tags", e.target.value)} className="mt-2 w-full rounded-lg border border-neutral-200 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-secondary/40" placeholder="用逗号分隔，例如：未来，冒险" />
           </label>
         </div>
+        <label className="block">
+          <span className="text-sm font-medium text-primary">封面图片</span>
+          <input type="file" accept="image/*" onChange={uploadCover} disabled={uploadingCover} className="mt-2 block w-full text-sm text-neutral-500" />
+          <span className="mt-1 block text-xs text-neutral-400">{uploadingCover ? "上传中..." : "配置对象存储后会保存为外部资源 URL"}</span>
+        </label>
         <label className="block">
           <span className="text-sm font-medium text-primary">内容简介</span>
           <textarea required maxLength={300} value={form.summary} onChange={(e) => update("summary", e.target.value)} rows={3} className="mt-2 w-full rounded-lg border border-neutral-200 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-secondary/40" placeholder="介绍这篇小说、教程、代码项目或生活记录" />

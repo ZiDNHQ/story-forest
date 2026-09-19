@@ -20,13 +20,14 @@ const createStorySchema = z.object({
 
 const updateStorySchema = createStorySchema.partial();
 
-// GET /api/stories?page=1&limit=12&category=科幻&q=关键词
+// GET /api/stories?page=1&limit=12&category=科幻&q=关键词&sort=updated|views|favorites|comments
 export async function listStories(req: Request, res: Response) {
   const page = Math.max(1, Number(req.query.page) || 1);
   const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 12));
   const category = req.query.category as string | undefined;
   const q = req.query.q as string | undefined;
   const tag = req.query.tag as string | undefined;
+  const sort = req.query.sort as string | undefined;
 
   const where: Prisma.StoryWhereInput = { published: true };
   if (category && category !== "全部") where.category = category;
@@ -41,11 +42,21 @@ export async function listStories(req: Request, res: Response) {
     ];
   }
 
+  const orderBy: Prisma.StoryOrderByWithRelationInput[] = sort === "updated"
+    ? [{ createdAt: "desc" }, { id: "desc" }]
+    : sort === "views"
+      ? [{ views: "desc" }, { id: "desc" }]
+      : sort === "favorites"
+        ? [{ favorites: { _count: "desc" } }, { id: "desc" }]
+        : sort === "comments"
+          ? [{ comments: { _count: "desc" } }, { id: "desc" }]
+          : [{ featured: "desc" }, { views: "desc" }, { id: "desc" }];
+
   const [items, total] = await Promise.all([
     prisma.story.findMany({
       where,
       select: storyListSelect,
-      orderBy: [{ featured: "desc" }, { views: "desc" }, { id: "desc" }],
+      orderBy,
       skip: (page - 1) * limit,
       take: limit,
     }),

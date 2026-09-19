@@ -1,6 +1,6 @@
 import { ChangeEvent, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Auth, Profile as ProfileApi, MyProfile } from "../services/api";
+import { Assets, Auth, Profile as ProfileApi, MyProfile } from "../services/api";
 import { useAuth } from "../services/auth";
 import StoryCard from "../components/StoryCard";
 import StoryCardSkeleton from "../components/StoryCardSkeleton";
@@ -36,7 +36,15 @@ export default function Profile() {
       setUploading(true);
       setError("");
       try {
-        await Auth.updateProfile({ avatar: dataUrl });
+        try {
+          const { url } = await Assets.upload(dataUrl, "avatar");
+          await Auth.updateProfile({ avatar: url });
+        } catch (uploadError: unknown) {
+          const status = (uploadError as { response?: { status?: number } }).response?.status;
+          if (status !== 503) throw uploadError;
+          // Local development fallback until an S3-compatible provider is configured.
+          await Auth.updateProfile({ avatar: dataUrl });
+        }
         await refresh();
       } catch (err: unknown) {
         const message = (err as { response?: { data?: { error?: string } } })?.response?.data?.error || "头像上传失败";

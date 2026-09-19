@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import StoryCard from "../components/StoryCard";
 import StoryCardSkeleton from "../components/StoryCardSkeleton";
@@ -15,17 +15,11 @@ export default function CodeHub() {
   const [activeCategory, setActiveCategory] = useState(initialCategory);
   const [items, setItems] = useState<StoryListItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [retryKey, setRetryKey] = useState(0);
   const [sortMode, setSortMode] = useState<StorySortMode>("综合");
 
-  const sortedItems = useMemo(() => {
-    return [...items].sort((a, b) => {
-      if (sortMode === "更新") return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-      if (sortMode === "浏览") return b.views - a.views;
-      if (sortMode === "点赞") return b._count.favorites - a._count.favorites;
-      if (sortMode === "评论") return b._count.comments - a._count.comments;
-      return (b.views + b._count.favorites * 10 + b.rating * 100) - (a.views + a._count.favorites * 10 + a.rating * 100);
-    });
-  }, [items, sortMode]);
+  const sortParam = sortMode === "更新" ? "updated" : sortMode === "浏览" ? "views" : sortMode === "点赞" ? "favorites" : sortMode === "评论" ? "comments" : undefined;
 
   useEffect(() => {
     const nextCategory = codeCategories.some((category) => category.name === requestedCategory) ? requestedCategory! : "全部";
@@ -34,17 +28,12 @@ export default function CodeHub() {
 
   useEffect(() => {
     setLoading(true);
-    const categories = activeCategory === "全部"
-      ? codeCategories.map((category) => category.name)
-      : [activeCategory];
-    Promise.all(categories.map((category) => Stories.list({ category, limit: 12 })))
-      .then((results) => {
-        const unique = new Map<number, StoryListItem>();
-        results.flatMap((result) => result.items).forEach((story) => unique.set(story.id, story));
-        setItems([...unique.values()]);
-      })
+    setError("");
+    Stories.list({ category: activeCategory === "全部" ? undefined : activeCategory, limit: 50, sort: sortParam })
+      .then((result) => setItems(result.items))
+      .catch(() => { setItems([]); setError("代码内容加载失败"); })
       .finally(() => setLoading(false));
-  }, [activeCategory]);
+  }, [activeCategory, sortParam, retryKey]);
 
   return (
     <div className="min-h-screen bg-[#f3f6f5]">
@@ -65,9 +54,11 @@ export default function CodeHub() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {Array.from({ length: 6 }).map((_, index) => <StoryCardSkeleton key={index} />)}
           </div>
+        ) : error ? (
+          <div className="py-20 text-center"><p className="text-red-500">{error}</p><button onClick={() => setRetryKey((current) => current + 1)} className="mt-4 text-secondary hover:underline">重新加载</button></div>
         ) : items.length ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {sortedItems.map((story) => <StoryCard key={story.id} story={story} />)}
+            {items.map((story) => <StoryCard key={story.id} story={story} />)}
           </div>
         ) : (
           <div className="rounded-2xl bg-white py-20 text-center shadow-card">
