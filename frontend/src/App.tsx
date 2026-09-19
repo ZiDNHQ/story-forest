@@ -1,3 +1,4 @@
+import { useEffect, useState, type MouseEvent } from "react";
 import { Navigate, Routes, Route } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
@@ -22,10 +23,26 @@ function AdminRoute() {
 }
 
 export default function App() {
+  const [nightMode, setNightMode] = useState(() => localStorage.getItem("story-forest-theme") === "night");
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = nightMode ? "night" : "day";
+    localStorage.setItem("story-forest-theme", nightMode ? "night" : "day");
+  }, [nightMode]);
+
+  function toggleTheme(event: MouseEvent<HTMLButtonElement>) {
+    void event.currentTarget;
+    setNightMode((current) => !current);
+    document.documentElement.classList.remove("theme-changing");
+    void document.documentElement.offsetWidth;
+    document.documentElement.classList.add("theme-changing");
+    window.setTimeout(() => document.documentElement.classList.remove("theme-changing"), 1400);
+  }
+
   return (
     <div className="min-h-screen flex flex-col relative">
       <div className="relative z-10 flex flex-col min-h-screen">
-        <Navbar />
+        <Navbar nightMode={nightMode} onToggleTheme={toggleTheme} />
         <main className="flex-1 pt-16">
           <Routes>
             <Route path="/" element={<Home />} />

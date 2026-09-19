@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useAuth } from "../services/auth";
+import SimpleIcon from "./SimpleIcon";
 
 export default function AuthModal({ mode, onClose }: { mode: "login" | "register"; onClose: () => void }) {
   const { login, register } = useAuth();
@@ -37,7 +38,7 @@ export default function AuthModal({ mode, onClose }: { mode: "login" | "register
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="modal-backdrop absolute inset-0" onClick={onClose} />
       <div role="dialog" aria-modal="true" aria-label={mode === "login" ? "登录" : "注册"} className="bg-white rounded-xl shadow-xl w-full max-w-md p-6 relative z-10 fade-in">
-        <button onClick={onClose} className="absolute top-4 right-4 text-neutral-500 hover:text-neutral-800">✕</button>
+        <button onClick={onClose} className="absolute right-4 top-4 text-neutral-500 hover:text-neutral-800" aria-label="关闭"><SimpleIcon name="close" className="h-5 w-5" /></button>
         <h2 className="text-2xl font-bold text-center mb-6">
           {mode === "login" ? "登录" : "注册"}
         </h2>

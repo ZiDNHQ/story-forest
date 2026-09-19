@@ -5,6 +5,7 @@ import StoryCardSkeleton from "../components/StoryCardSkeleton";
 import { Stories, StoryListItem } from "../services/api";
 import { contentCategories } from "../data/categories";
 import StoryMetrics from "../components/StoryMetrics";
+import SimpleIcon from "../components/SimpleIcon";
 
 const novelCategories = contentCategories.filter((category) => category.group === "小说阅读");
 
@@ -43,7 +44,7 @@ export default function NovelHub() {
       <section className="bg-[#263b35] text-white">
         <div className="container mx-auto px-4 py-12 md:py-16">
           <div className="max-w-3xl">
-            <div className="text-sm tracking-[0.22em] text-amber-200 mb-4">STORY FOREST · NOVEL WORLD</div>
+            <div className="text-sm tracking-[0.22em] text-amber-200 mb-4">NOVEL WORLD</div>
             <h1 className="text-4xl md:text-5xl font-bold">小说专区</h1>
             <p className="mt-4 text-white/75 text-lg leading-8">只收录小说作品，在科幻、悬疑、言情、历史与冒险中，找到属于你的下一段故事。</p>
             <Link to="/publish?category=科幻" className="mt-7 inline-flex rounded-full bg-amber-400 px-6 py-3 font-semibold text-[#263b35] hover:bg-amber-300 transition">发布小说</Link>
@@ -66,7 +67,7 @@ export default function NovelHub() {
               <h2 className="text-xl md:text-2xl font-bold">小说阅读排行榜</h2>
               <p className="text-sm text-white/65 mt-1">只统计小说专区的真实阅读量</p>
             </div>
-            <span className="text-2xl">📚</span>
+            <SimpleIcon name="book" className="h-6 w-6 text-white/75" />
           </div>
           <div className="space-y-2">
             {rankingLoading
@@ -92,7 +93,7 @@ export default function NovelHub() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">{items.map((story) => <StoryCard key={story.id} story={story} />)}</div>
         ) : (
           <div className="rounded-2xl bg-white py-20 text-center shadow-card">
-            <div className="text-4xl mb-3">📖</div>
+            <SimpleIcon name="book" className="mx-auto mb-3 h-9 w-9 text-secondary" />
             <h2 className="text-xl font-bold text-primary">这个小说分类还没有作品</h2>
             <p className="text-neutral-500 mt-2">写下你的第一篇小说吧。</p>
             <Link to="/publish?category=科幻" className="inline-block mt-5 text-secondary hover:underline">开始创作</Link>

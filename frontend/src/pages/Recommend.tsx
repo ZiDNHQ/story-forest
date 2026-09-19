@@ -5,6 +5,7 @@ import StoryCard from "../components/StoryCard";
 import StoryCardSkeleton from "../components/StoryCardSkeleton";
 import StoryMetrics from "../components/StoryMetrics";
 import { contentCategories } from "../data/categories";
+import SimpleIcon from "../components/SimpleIcon";
 
 export default function Recommend() {
   const [items, setItems] = useState<StoryListItem[]>([]);
@@ -34,7 +35,7 @@ export default function Recommend() {
             <h2 className="text-xl md:text-2xl font-bold">阅读排行榜</h2>
             <p className="text-sm text-white/65 mt-1">根据真实浏览量实时更新</p>
           </div>
-          <span className="text-2xl">🏆</span>
+          <SimpleIcon name="trophy" className="h-6 w-6 text-amber-300" />
         </div>
         <div className="flex gap-2 overflow-x-auto pb-2 mb-4">
           {["全部", ...contentCategories.map((category) => category.name)].map((category) => (

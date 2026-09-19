@@ -5,6 +5,7 @@ import StoryCard from "../components/StoryCard";
 import StoryCardSkeleton from "../components/StoryCardSkeleton";
 import StoryMetrics from "../components/StoryMetrics";
 import { contentCategories } from "../data/categories";
+import SimpleIcon from "../components/SimpleIcon";
 
 const homeSections = [
   { key: "code", title: "代码专区", description: "代码、工具与开源项目", path: "/code", categories: ["前端开发", "后端开发", "实用软件", "开源项目"] },
@@ -102,14 +103,18 @@ export default function Home() {
           loop
           playsInline
           preload="metadata"
-          aria-label="故事森林背景视频"
+          aria-label="背景视频"
           className="absolute inset-0 w-full h-full object-cover"
         />
         <div className="absolute inset-0 hero-gradient" />
         <div className="absolute inset-0 hero-glow" />
         <div className="relative container mx-auto px-4 min-h-[480px] md:min-h-[600px] flex items-center text-white">
           <div className="max-w-2xl pt-8 md:pt-12">
-          <div className="text-xs sm:text-sm tracking-[0.2em] sm:tracking-[0.28em] text-amber-200/90 mb-5 fade-in">STORY FOREST · READ SLOWLY</div>
+          <div className="mb-5 flex items-center gap-4 text-sm sm:text-base text-amber-200/90 fade-in">
+            <span className="tracking-[0.28em] uppercase">STORY FOREST</span>
+            <span className="inline-block h-2 w-2 rounded-full bg-amber-200/80" />
+            <span className="tracking-[0.22em] uppercase">READ SLOWLY</span>
+          </div>
           <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold leading-tight mb-4 fade-in">这里有属于你的故事</h1>
           <p className="text-base sm:text-lg md:text-xl text-white/88 max-w-xl mb-8 fade-in" style={{ animationDelay: "0.15s" }}>
             晓风吹，羽翼飞，少年少年，你何时归？
@@ -137,7 +142,7 @@ export default function Home() {
                 className="group flex items-center gap-3 rounded-lg bg-white/95 p-3 md:p-4 shadow-card hover:-translate-y-1 hover:shadow-card-hover transition"
               >
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-cyan-100 text-lg">
-                  {category.icon}
+                  <SimpleIcon name={category.icon} className="h-5 w-5" />
                 </span>
                 <span className="min-w-0">
                   <span className="block font-semibold text-primary group-hover:text-secondary">{category.name}</span>
@@ -154,17 +159,17 @@ export default function Home() {
         <div className="container mx-auto px-4">
           <div className="flex items-center gap-3 rounded-lg bg-[#e5f1fa] px-4 py-2.5 text-sm text-secondary">
             <span className="rounded-full bg-secondary px-2 py-0.5 text-xs text-white">公告</span>
-            <span className="truncate">{announcements[0]?.content || "欢迎来到故事森林，发现新故事，也欢迎登录后分享你的作品。"}</span>
+            <span className="truncate">{announcements[0]?.content || "欢迎来到这里，发现新故事，也欢迎登录后分享你的作品。"}</span>
             <Link to="/publish" className="ml-auto shrink-0 text-xs hover:underline">立即发布</Link>
           </div>
         </div>
       </section>
 
       {/* 门户动态列表 */}
-      <section className="pb-4">
+      <section className="recent-updates-section pb-4">
         <div className="container mx-auto px-4">
           <div className="rounded-xl bg-white/90 p-3 md:p-4 shadow-card">
-            <div className="flex items-center gap-4 border-b border-neutral-100 pb-2">
+            <div className="flex items-center gap-4 pb-2">
               {[
                 { key: "recent" as const, label: "最近更新" },
                 { key: "popular" as const, label: "热门推荐" },
@@ -184,7 +189,7 @@ export default function Home() {
               {loading
                 ? Array.from({ length: 15 }).map((_, index) => <div key={index} className="my-3 h-5 rounded skeleton" />)
                 : announcementItems.map((story, index) => (
-                    <Link key={story.id} to={`/story/${story.slug}`} className="group flex min-w-0 items-center gap-2 border-b border-neutral-50 py-2 text-sm text-neutral-600 hover:text-secondary">
+                    <Link key={story.id} to={`/story/${story.slug}`} className="group flex min-w-0 items-center gap-2 py-2 text-sm text-neutral-600 hover:text-secondary">
                       <span className={`flex h-5 min-w-5 items-center justify-center rounded px-1 text-xs ${index < 3 ? "bg-pink-50 text-pink-500" : "bg-neutral-100 text-neutral-400"}`}>{index + 1}</span>
                       <span className="truncate group-hover:underline">{story.title}</span>
                     </Link>
@@ -217,7 +222,7 @@ export default function Home() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
             {homeSections.map((section) => (
               <div key={section.key} className="rounded-xl bg-white p-4 shadow-card">
-                <div className="flex items-center justify-between border-b border-neutral-100 pb-3 mb-2">
+                <div className="flex items-center justify-between pb-3 mb-2">
                   <div>
                     <h3 className="font-bold text-primary">{section.title}</h3>
                     <p className="text-xs text-neutral-400 mt-1">{section.description}</p>
@@ -299,9 +304,9 @@ export default function Home() {
           <h2 className="text-2xl md:text-3xl font-bold text-primary mb-6">探索更多内容</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {[
-              { to: "/code", icon: "⌘", title: "代码专区", description: "分享代码、工具和开源项目" },
-              { to: "/life", icon: "☕", title: "生活专区", description: "记录旅行、美食、学习与成长" },
-              { to: "/notes", icon: "✍️", title: "随心随笔", description: "写下此刻的想法与生活片段" },
+              { to: "/code", icon: "code" as const, title: "代码专区", description: "分享代码、工具和开源项目" },
+              { to: "/life", icon: "life" as const, title: "生活专区", description: "记录旅行、美食、学习与成长" },
+              { to: "/notes", icon: "notes" as const, title: "随心随笔", description: "写下此刻的想法与生活片段" },
             ].map((section, i) => (
               <Link
                 key={section.to}
@@ -310,7 +315,7 @@ export default function Home() {
                 style={{ animationDelay: `${i * 0.08}s` }}
               >
                 <div className="flex items-center gap-4">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/15 text-2xl">{section.icon}</div>
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/15 text-white"><SimpleIcon name={section.icon} className="h-6 w-6" /></div>
                   <div>
                     <div className="font-bold text-lg group-hover:text-amber-200">{section.title}</div>
                     <div className="text-sm text-white/65 mt-1">{section.description}</div>
@@ -328,7 +333,7 @@ export default function Home() {
         <div className="flex items-end justify-between mb-6">
           <div>
             <h2 className="text-2xl md:text-3xl font-bold text-primary">最新上架</h2>
-            <p className="text-neutral-500 text-sm mt-1">刚刚加入故事森林的新作品</p>
+            <p className="text-neutral-500 text-sm mt-1">刚刚加入的新作品</p>
           </div>
           <Link to="/novels" className="text-secondary hover:underline text-sm">更多故事</Link>
         </div>
@@ -364,13 +369,36 @@ export default function Home() {
       )}
 
       {/* 订阅邮件区块 */}
-      <section className="bg-[#163330]/95 py-14">
-        <div className="container mx-auto px-4 text-center text-white">
-          <h2 className="text-2xl md:text-3xl font-bold mb-2">订阅故事推送</h2>
-          <p className="text-white/80 mb-6">获取最新故事更新和专属优惠，每周精选内容直接发送到您的邮箱</p>
+      <section className="bg-[#264653] py-6 md:py-8">
+        <div className="container mx-auto grid items-center gap-7 px-4 text-white md:grid-cols-[240px_minmax(220px,1fr)_minmax(360px,1.4fr)] md:gap-10">
+          <div className="flex max-w-[280px] flex-col items-start">
+            <Link to="/" className="inline-flex items-center transition-opacity hover:opacity-75" aria-label="返回首页">
+              <img src="/brand/logo.png" alt="story forest logo" className="h-11 w-auto max-w-[11rem] object-contain" />
+            </Link>
+            <p className="mt-2 max-w-[250px] text-sm leading-6 text-white/60">记录值得留下的故事，分享生活、阅读与成长中的片段。</p>
+          </div>
+
+          <div className="text-sm text-white/55 md:pt-1">
+            <nav className="flex flex-wrap gap-x-4 gap-y-2" aria-label="页脚链接">
+              <Link to="/publish" className="transition-colors hover:text-amber-200">分享故事</Link>
+              <Link to="/recommend" className="transition-colors hover:text-amber-200">编辑推荐</Link>
+              <Link to="/novels" className="transition-colors hover:text-amber-200">小说专区</Link>
+              <Link to="/life" className="transition-colors hover:text-amber-200">生活专区</Link>
+            </nav>
+            <p className="mt-4 leading-6">Copyright © {new Date().getFullYear()} 故事森林 · 用文字记录每一次相遇</p>
+            <div className="mt-4 flex items-center gap-2">
+              <a href="mailto:hello@storyforest.local" className="footer-social" aria-label="发送邮件" title="发送邮件"><SimpleIcon name="mail" className="h-4 w-4" /></a>
+              <a href="mailto:hello@storyforest.local?subject=故事森林反馈" className="footer-social" aria-label="联系故事森林" title="联系故事森林"><SimpleIcon name="message" className="h-4 w-4" /></a>
+              <Link to="/recommend" className="footer-social" aria-label="查看推荐" title="查看推荐"><SimpleIcon name="book" className="h-4 w-4" /></Link>
+            </div>
+          </div>
+
+          <div className="text-center">
+          <h2 className="mb-2 text-2xl font-bold md:text-3xl">订阅故事推送</h2>
+          <p className="mb-5 text-white/80">获取最新故事更新和专属优惠，每周精选内容直接发送到您的邮箱</p>
           {subscribed ? (
             <div className="inline-block bg-white/20 px-6 py-3 rounded-lg fade-in">
-              ✓ 订阅成功！我们已发送确认邮件到您的邮箱
+              <span className="inline-flex items-center gap-2"><SimpleIcon name="check" className="h-5 w-5" />订阅成功！我们已发送确认邮件到您的邮箱</span>
             </div>
           ) : (
             <form onSubmit={subscribe} className="max-w-md mx-auto flex gap-2">
@@ -387,6 +415,7 @@ export default function Home() {
               </button>
             </form>
           )}
+          </div>
         </div>
       </section>
     </div>

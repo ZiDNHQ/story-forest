@@ -29,8 +29,13 @@ export default function CodeHub() {
   useEffect(() => {
     setLoading(true);
     setError("");
-    Stories.list({ category: activeCategory === "全部" ? undefined : activeCategory, limit: 50, sort: sortParam })
-      .then((result) => setItems(result.items))
+    const categories = activeCategory === "全部" ? codeCategories.map((category) => category.name) : [activeCategory];
+    Promise.all(categories.map((category) => Stories.list({ category, limit: 50, sort: sortParam })))
+      .then((results) => {
+        const unique = new Map<number, StoryListItem>();
+        results.flatMap((result) => result.items).forEach((story) => unique.set(story.id, story));
+        setItems([...unique.values()]);
+      })
       .catch(() => { setItems([]); setError("代码内容加载失败"); })
       .finally(() => setLoading(false));
   }, [activeCategory, sortParam, retryKey]);
@@ -40,7 +45,7 @@ export default function CodeHub() {
       <section className="bg-[#163330] text-white">
         <div className="container mx-auto px-4 py-12 md:py-16">
           <div className="max-w-3xl">
-            <div className="text-sm tracking-[0.22em] text-amber-200 mb-4">STORY FOREST · CODE COMMUNITY</div>
+            <div className="text-sm tracking-[0.22em] text-amber-200 mb-4">CODE COMMUNITY</div>
             <h1 className="text-4xl md:text-5xl font-bold">代码专区</h1>
             <p className="mt-4 text-white/75 text-lg leading-8">分享你的代码、工具和项目经验，找到一起讨论、一起改进的伙伴。</p>
             <Link to="/publish?category=前端开发" className="mt-7 inline-flex rounded-full bg-amber-400 px-6 py-3 font-semibold text-[#263b35] hover:bg-amber-300 transition">发布我的代码</Link>

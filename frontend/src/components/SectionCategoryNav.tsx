@@ -5,6 +5,8 @@ type SectionCategoryNavProps = {
   accentClassName?: string;
 };
 
+import SimpleIcon from "./SimpleIcon";
+
 export default function SectionCategoryNav({
   categories,
   activeCategory,
@@ -27,7 +29,7 @@ export default function SectionCategoryNav({
                   }`}
                 >
                   {category}
-                  {hasDropdown && <span className="ml-2 inline-block text-xs transition-transform group-hover:rotate-180">⌄</span>}
+                  {hasDropdown && <SimpleIcon name="chevronDown" className="ml-2 inline-block h-3 w-3 transition-transform group-hover:rotate-180" />}
                   <span
                     className={`absolute inset-x-0 bottom-0 h-[3px] rounded-t-full transition-transform duration-200 ${
                       active ? "scale-x-100 bg-current" : "scale-x-0 bg-transparent"

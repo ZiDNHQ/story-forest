@@ -3,6 +3,7 @@ import { useParams, Link } from "react-router-dom";
 import { Stories, StoryDetail as StoryDetailType, Comment } from "../services/api";
 import { useAuth } from "../services/auth";
 import StoryMetrics from "../components/StoryMetrics";
+import SimpleIcon from "../components/SimpleIcon";
 
 export default function StoryDetail() {
   const { slug = "" } = useParams();
@@ -117,7 +118,7 @@ export default function StoryDetail() {
                   favorited ? "bg-accent text-white border-accent" : "border-secondary text-secondary hover:bg-secondary/5"
                 }`}
               >
-                {favorited ? "★ 已收藏" : "☆ 收藏"}
+                <span className="inline-flex items-center gap-1.5"><SimpleIcon name="star" className="h-4 w-4" />{favorited ? "已收藏" : "收藏"}</span>
               </button>
               <div className="text-sm text-neutral-500">评分 {story.rating} / 5 ({story.ratingCount} 人评分)</div>
             </div>

@@ -1,0 +1,8 @@
+<svg width="220" height="64" viewBox="0 0 220 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="220" height="64" rx="16" fill="#F5F0E8"/>
+  <rect x="10" y="12" width="40" height="40" rx="10" fill="#D9B7FF"/>
+  <path d="M30 18C24 18 20 22.5 20 28.5C20 35.5 24.5 40 30.5 40H34.5C35.7 41.7 37.4 42.8 39.5 42.8C42.2 42.8 44.5 41.3 45.8 39.1C47.4 40.5 49.5 41.4 52 41.4C57.4 41.4 61.8 36.9 61.8 31.4C61.8 25.9 57.3 21.4 51.8 21.4C49.7 21.4 47.7 22.1 46.1 23.2C44.1 19.6 40.3 17.2 35.9 17.2C32.6 17.2 29.7 18.3 27.3 20.2C28.2 18.9 29 18 30 18Z" fill="#9D4EDD"/>
+  <path d="M46 25.5C48.7 25.5 50.8 27.6 50.8 30.3V35.5H42.8V30.3C42.8 27.6 44.9 25.5 47.6 25.5H46Z" fill="#F8E8FF"/>
+  <path d="M19 44C25 36.5 31 33 39 33C46 33 51 36.5 57 44" stroke="#7C3AED" stroke-width="3" stroke-linecap="round"/>
+  <text x="72" y="40" fill="#3C2E40" font-family="Arial, sans-serif" font-size="22" font-weight="700">LOGO</text>
+</svg>

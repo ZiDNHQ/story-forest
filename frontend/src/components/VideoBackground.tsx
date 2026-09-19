@@ -1,3 +1,4 @@
+import SimpleIcon from "./SimpleIcon";
 import { useEffect, useRef, useState } from "react";
 
 interface VideoBackgroundProps {
@@ -81,7 +82,7 @@ export default function VideoBackground({ src, poster }: VideoBackgroundProps) {
         className="fixed bottom-20 right-4 z-50 w-11 h-11 bg-white/90 text-primary rounded-full shadow-card-hover flex items-center justify-center hover:bg-white transition"
         title={muted ? "开启视频声音" : "静音视频"}
       >
-        {muted ? "🔇" : "🔊"}
+        <SimpleIcon name={muted ? "volumeOff" : "volume"} className="h-5 w-5" />
       </button>
     </>
   );

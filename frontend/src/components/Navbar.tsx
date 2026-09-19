@@ -1,11 +1,12 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, type MouseEvent as ReactMouseEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../services/auth";
 import { Stories, StoryListItem } from "../services/api";
 import AuthModal from "./AuthModal";
 import StoryMetrics from "./StoryMetrics";
+import SimpleIcon from "./SimpleIcon";
 
-export default function Navbar() {
+export default function Navbar({ nightMode, onToggleTheme }: { nightMode: boolean; onToggleTheme: (event: ReactMouseEvent<HTMLButtonElement>) => void }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [authMode, setAuthMode] = useState<"login" | "register" | null>(null);
@@ -42,7 +43,7 @@ export default function Navbar() {
 
   // 点击外部关闭搜索
   useEffect(() => {
-    function onClick(e: MouseEvent) {
+    function onClick(e: globalThis.MouseEvent) {
       if (searchRef.current && !searchRef.current.contains(e.target as Node)) {
         setSearchOpen(false);
       }
@@ -78,21 +79,23 @@ export default function Navbar() {
     <>
       <header className={`fixed w-full bg-[#f8f6ee]/78 backdrop-blur-md border-b border-white/40 z-40 transition-all duration-300 ${scrolled ? "py-2 shadow-md" : "py-3 shadow-sm"}`}>
         <div className="container mx-auto px-4 flex min-h-12 items-center gap-5">
-          <Link to="/" className="flex shrink-0 items-center space-x-2">
-            <span className="text-2xl text-primary">📖</span>
-            <span className="text-xl font-bold text-primary">故事森林</span>
+          <Link to="/" className="flex shrink-0 items-center gap-3 px-1 py-1 transition hover:opacity-90" aria-label="首页">
+            <span className="glass-logo" aria-hidden="true">
+              <img src="/brand/logo.png" alt="story forest logo" className="h-12 w-auto max-w-[16rem] object-contain" />
+              <span className="glass-logo__shine" />
+            </span>
           </Link>
 
           <nav className="hidden min-w-0 flex-1 items-center justify-center gap-6 lg:gap-9 xl:gap-11 md:flex">
             {navItems.map((n) => (
               <div key={n.to} className="group relative shrink-0">
-                <Link to={n.to} className="nav-link flex items-center gap-1 whitespace-nowrap py-2 text-[15px] lg:text-base text-neutral-700 hover:text-secondary transition-colors">
+                <Link to={n.to} className="nav-link flex items-center gap-1 whitespace-nowrap py-2 text-[15px] lg:text-base text-[#5d6f67] hover:text-secondary transition-colors">
                   {n.label}
                   {n.children && (
                     <svg
                       aria-hidden="true"
                       viewBox="0 0 16 10"
-                      className="mt-0.5 h-2 w-3 text-neutral-600 transition-transform duration-200 group-hover:-rotate-90"
+                      className="mt-0.5 h-2 w-3 text-current transition-transform duration-200 group-hover:-rotate-90"
                     >
                       <path d="M1 1.5 8 8.5 15 1.5" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" />
                     </svg>
@@ -119,13 +122,25 @@ export default function Navbar() {
             {/* 搜索按钮 */}
             <button
               onClick={() => setSearchOpen((v) => !v)}
-              className="shrink-0 rounded-full p-2 hover:bg-neutral-100 transition-colors"
+              className={`search-trigger shrink-0 rounded-full p-2 transition-colors ${searchOpen ? "is-active" : "hover:bg-neutral-100"}`}
               title="搜索"
+              aria-label="搜索"
+              aria-expanded={searchOpen}
             >
               <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 text-neutral-600" fill="none" stroke="currentColor" strokeWidth="1.8">
                 <circle cx="10.8" cy="10.8" r="6.8" />
                 <path d="m16 16 5 5" strokeLinecap="round" />
               </svg>
+            </button>
+
+            <button
+              onClick={onToggleTheme}
+              className="theme-toggle shrink-0 rounded-full p-2 transition-colors"
+              title={nightMode ? "切换到日间模式" : "切换到夜间模式"}
+              aria-label={nightMode ? "切换到日间模式" : "切换到夜间模式"}
+              aria-pressed={nightMode}
+            >
+              <SimpleIcon name={nightMode ? "sun" : "moon"} className="h-5 w-5" />
             </button>
 
             {/* 用户区 */}
@@ -150,17 +165,17 @@ export default function Navbar() {
             )}
 
             <button onClick={() => setMobileOpen(!mobileOpen)} className="md:hidden p-2 rounded-full hover:bg-neutral-200">
-              ☰
+              <SimpleIcon name="menu" className="h-5 w-5" />
             </button>
           </div>
         </div>
 
         {/* 顶部展开搜索栏 */}
         {searchOpen && (
-          <div ref={searchRef} className="absolute top-full left-0 right-0 px-4 pb-4 pt-0 fade-in">
+          <div ref={searchRef} className="search-panel absolute top-full left-0 right-0 px-4 pb-4 pt-0">
             <div className="container mx-auto">
               <div className="overflow-hidden rounded-2xl border border-white/60 bg-white/80 shadow-[0_18px_48px_rgba(15,23,42,0.14)] backdrop-blur-xl">
-                <div className="flex items-center gap-3 px-4 py-3">
+                <div className="search-input-row flex items-center gap-3 px-4 py-3">
                   <span className="flex h-9 w-9 items-center justify-center rounded-full bg-amber-50 text-secondary">
                     <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8">
                       <circle cx="10.8" cy="10.8" r="6.8" />
@@ -169,28 +184,31 @@ export default function Navbar() {
                   </span>
                   <input
                     autoFocus
+                    type="search"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === "Escape") setSearchOpen(false); }}
                     placeholder="搜索故事、作者或分类..."
                     className="flex-1 border-0 bg-transparent py-2 text-sm text-neutral-800 placeholder:text-neutral-400 focus:outline-none"
                   />
                   {query && (
-                    <button onClick={() => { setQuery(""); setResults([]); }} className="rounded-full px-2 py-1 text-sm text-neutral-500 hover:bg-neutral-100 hover:text-neutral-700">✕</button>
+                    <button onClick={() => { setQuery(""); setResults([]); }} className="rounded-full p-1 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-700" aria-label="清空搜索"><SimpleIcon name="close" className="h-4 w-4" /></button>
                   )}
                 </div>
 
                 {/* 搜索结果下拉 */}
                 {query.trim().length >= 2 && (
-                  <div className="border-t border-neutral-100 bg-white/80 max-h-96 overflow-y-auto">
+                  <div className="search-results border-t border-neutral-100 bg-white/80 max-h-96 overflow-y-auto">
                     {searching ? (
-                      <div className="px-4 py-5 text-center text-sm text-neutral-400">搜索中...</div>
+                      <div className="search-loading flex items-center justify-center gap-2 px-4 py-5 text-sm text-neutral-400"><span className="search-spinner" />正在寻找故事...</div>
                     ) : results.length > 0 ? (
                       <div className="p-2 space-y-1">
-                        {results.map((s) => (
+                        {results.map((s, index) => (
                           <button
                             key={s.id}
                             onClick={() => gotoStory(s.slug)}
-                            className="w-full flex items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-amber-50/70"
+                            className="search-result-item w-full flex items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-amber-50/70"
+                            style={{ animationDelay: `${index * 55}ms` }}
                           >
                             <img src={s.coverImage} alt={s.title} className="h-12 w-12 rounded-lg object-cover shadow-sm" />
                             <div className="min-w-0 flex-1">
@@ -202,7 +220,7 @@ export default function Navbar() {
                         ))}
                       </div>
                     ) : (
-                      <div className="px-4 py-5 text-center text-sm text-neutral-400">没有找到相关结果</div>
+                      <div className="search-empty px-4 py-5 text-center text-sm text-neutral-400">没有找到相关结果，换个关键词试试</div>
                     )}
                   </div>
                 )}
