@@ -81,7 +81,7 @@ export default function StoryDetail() {
   return (
     <div>
       {/* 顶部信息 */}
-      <section className="pt-8 pb-10 bg-primary">
+      <section className="pt-24 pb-10 bg-primary">
         <div className="container mx-auto px-4 text-white">
           <div className="text-sm text-white/70 mb-2">
             <Link to="/" className="hover:text-white">首页</Link> / <Link to="/novels" className="hover:text-white">{story.category}</Link>

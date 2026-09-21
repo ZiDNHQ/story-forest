@@ -112,6 +112,38 @@ const STORIES: StorySeed[] = [
   },
 ];
 
+const EXTRA_DEMO_STORIES: StorySeed[] = [
+  ...[
+    ["前端开发", "从零搭建个人作品集", "像搭积木一样理解 React 组件", "让页面动起来：CSS 交互动画入门"],
+    ["后端开发", "一次接口超时排查记录", "用 Node.js 写一个可靠的任务队列", "数据库索引带来的性能变化"],
+    ["实用软件", "我的桌面效率工具箱", "用自动化脚本整理重复工作", "文件管理和备份的简单方法"],
+    ["开源项目", "第一次参与开源项目", "给自己的小工具写一份文档", "从 issue 到 pull request"],
+    ["生活日常", "周末的慢生活清单", "给房间留一块安静的角落", "下班后的三十分钟"],
+    ["旅行见闻", "沿着海岸线慢慢走", "一场说走就走的山城旅行", "在小镇住了三天"],
+    ["美食记录", "一锅热汤的冬日记忆", "街角面馆的烟火气", "第一次做面包的晚上"],
+    ["学习笔记", "把复杂概念讲给自己听", "我的一周阅读整理法", "如何建立长期学习习惯"],
+    ["职业经验", "第一次独立负责项目", "远程协作中的沟通方法", "工作三年后我重新认识了成长"],
+    ["随心随笔", "雨停之后的窗边", "写给未来自己的信", "一些关于时间的想法"],
+  ].flatMap(([category, first, second, third], categoryIndex) => [first, second, third].map((title, itemIndex) => ({
+    slug: `demo-${categoryIndex + 1}-${itemIndex + 1}`,
+    title,
+    author: `${category}分享者${itemIndex + 1}`,
+    authorAvatar: `/images/${12 + categoryIndex}.jpg`,
+    authorGenre: category,
+    authorIntro: `持续记录${category}相关经验与故事`,
+    category,
+    tags: [category, "演示内容", itemIndex === 0 ? "入门" : itemIndex === 1 ? "经验" : "记录"],
+    coverImage: `/images/${12 + categoryIndex}.jpg`,
+    summary: `这是${category}专区的演示内容，分享一段关于${title}的真实记录与实用经验。`,
+    views: 900 - categoryIndex * 23 - itemIndex * 41,
+    rating: Number((4.2 + ((categoryIndex + itemIndex) % 6) * 0.1).toFixed(1)),
+    featured: false,
+    htmlFile: "demo.html",
+  }))),
+];
+
+STORIES.push(...EXTRA_DEMO_STORIES);
+
 // 从预抽好的 JSON 读取正文
 function loadContent(slug: string, fallback: string): { content: string; wordCount: number } {
   const content = STORY_CONTENT[slug] || fallback;

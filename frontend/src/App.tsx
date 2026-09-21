@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
-import { Navigate, Routes, Route, useLocation } from "react-router-dom";
+import { Navigate, Routes, Route } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
 import MusicPlayer from "./components/MusicPlayer";
@@ -25,7 +25,6 @@ function AdminRoute() {
 }
 
 export default function App() {
-  const location = useLocation();
   const [nightMode, setNightMode] = useState(() => localStorage.getItem("story-forest-theme") === "night");
   const [themeRipple, setThemeRipple] = useState<{ x: number; y: number; radius: number; expanded: boolean } | null>(null);
   const rippleTimer = useRef<number | null>(null);
@@ -79,10 +78,20 @@ export default function App() {
 
       <div className="relative z-[2] flex flex-col min-h-screen">
         <Navbar nightMode={nightMode} onToggleTheme={toggleTheme} />
-        <main className={`flex-1 ${location.pathname === "/" ? "" : "pt-16"}`}>
+        <main className="flex-1">
           <Routes>
             <Route path="/" element={<Home />} />
+            <Route path="/story/:slug" element={<StoryDetail />} />
+            <Route path="/tag" element={<TagResults />} />
+            <Route path="/recommend" element={<Recommend />} />
             <Route path="/novels" element={<NovelHub />} />
+            <Route path="/publish" element={<Publish />} />
+            <Route path="/profile" element={<Profile />} />
+            <Route path="/author/:id" element={<AuthorProfile />} />
+            <Route path="/admin" element={<AdminRoute />} />
+            <Route path="/code" element={<CodeHub />} />
+            <Route path="/life" element={<TopicHub topic="life" />} />
+            <Route path="/notes" element={<TopicHub topic="notes" />} />
           </Routes>
         </main>
         <Footer />

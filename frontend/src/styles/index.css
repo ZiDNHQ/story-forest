@@ -129,7 +129,7 @@
     background: #fff !important;
     color: #263238 !important;
   }
-  html[data-theme="night"] header {
+  html[data-theme="night"] header.nav-scrolled {
     background: rgba(38, 39, 43, 0.9) !important;
     border-color: rgba(255, 255, 255, 0.12) !important;
   }
