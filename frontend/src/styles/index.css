@@ -8,26 +8,18 @@
   }
   body {
     @apply font-inter text-neutral-800;
-    background: #18262a;
+    background: #f8f6ee;
   }
 }
 
-html.theme-changing body,
-html.theme-changing header,
-html.theme-changing section,
-html.theme-changing article,
-html.theme-changing div,
-html.theme-changing p,
-html.theme-changing h1,
-html.theme-changing h2,
-html.theme-changing h3,
-html.theme-changing h4,
-html.theme-changing a,
-html.theme-changing button,
-html.theme-changing input,
-html.theme-changing textarea,
-html.theme-changing select {
-  transition: background-color 1.35s ease, color 1.35s ease, border-color 1.35s ease, box-shadow 1.35s ease;
+.theme-ripple {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: #292a2e;
+  transition: clip-path 0.6s ease-in-out;
+  will-change: clip-path;
 }
 
 @layer components {
@@ -64,32 +56,6 @@ html.theme-changing select {
     background: rgba(255, 255, 255, 0.18);
     color: #f6d68d;
   }
-  .footer-float {
-    display: inline-flex;
-    height: 3rem;
-    width: 3rem;
-    align-items: center;
-    justify-content: center;
-    border-radius: 0.75rem;
-    background: #ececec;
-    color: #9b9d9e;
-    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
-    transition: transform 0.25s ease, background-color 0.25s ease, color 0.25s ease;
-  }
-  .footer-float:hover {
-    transform: translateY(-2px);
-    background: #e1e1e1;
-    color: #555b5b;
-  }
-  .footer-float-primary {
-    background: #7c2ce2;
-    color: white;
-  }
-  .footer-float-primary:hover {
-    background: #6920c7;
-    color: white;
-  }
-
   .search-trigger {
     color: #5d6f67;
   }
@@ -111,26 +77,57 @@ html.theme-changing select {
     background: rgba(240, 189, 85, 0.14);
   }
 
+  .nav-scrolled .nav-link,
+  .nav-scrolled .search-trigger,
+  .nav-scrolled .theme-toggle {
+    color: rgba(255, 255, 255, 0.88);
+  }
+  .nav-scrolled {
+    background-color: rgba(22, 51, 48, 0.88);
+    backdrop-filter: blur(12px);
+  }
+  .nav-scrolled .nav-link:hover,
+  .nav-scrolled .search-trigger:hover,
+  .nav-scrolled .search-trigger.is-active {
+    color: #f0bd55;
+  }
+
+  header:not(.nav-scrolled) .nav-link,
+  header:not(.nav-scrolled) .search-trigger,
+  header:not(.nav-scrolled) .theme-toggle {
+    color: rgba(255, 255, 255, 0.96);
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.42);
+  }
+
   html[data-theme="night"] body {
     background: #292a2e;
     color: #fff;
   }
   html[data-theme="night"] .page-surface,
-  html[data-theme="night"] .section-surface,
-  html[data-theme="night"] .section-surface-soft,
   html[data-theme="night"] [class*="bg-[#163330"],
-  html[data-theme="night"] [class*="bg-[#264653"],
   html[data-theme="night"] [class*="bg-[#263b35"],
   html[data-theme="night"] [class*="bg-[#6a4c3b"],
   html[data-theme="night"] [class*="bg-[#18262a"],
   html[data-theme="night"] [class*="bg-[#f3f6f5"],
-  html[data-theme="night"] [class*="bg-[#f8f6ee"],
-  html[data-theme="night"] [class*="bg-white"] {
+  html[data-theme="night"] [class*="bg-[#f8f6ee"] {
     background: #292a2e !important;
     background-image: none !important;
   }
+  html[data-theme="night"] .section-surface {
+    background: #303136 !important;
+  }
+  html[data-theme="night"] .section-surface-soft {
+    background: #292a2e !important;
+  }
+  html[data-theme="night"] [class*="bg-[#264653"] {
+    background: #202125 !important;
+  }
   html[data-theme="night"] [class*="bg-white"] {
     background: #303136 !important;
+  }
+  html[data-theme="night"] .portal-category-icon {
+    background: #fff !important;
+    color: #263238 !important;
   }
   html[data-theme="night"] header {
     background: rgba(38, 39, 43, 0.9) !important;
@@ -159,8 +156,7 @@ html.theme-changing select {
     color: #fff !important;
   }
   html[data-theme="night"] .text-neutral-400,
-  html[data-theme="night"] .text-neutral-300,
-  html[data-theme="night"] .text-primary {
+  html[data-theme="night"] .text-neutral-300 {
     color: rgba(255, 255, 255, 0.78) !important;
   }
   html[data-theme="night"] [class*="text-primary"] {
@@ -197,6 +193,38 @@ html.theme-changing select {
     background: #1b3238;
     color: #edf5f2;
     border-color: rgba(255, 255, 255, 0.18);
+  }
+
+  html.theme-ripple-active .page-surface,
+  html.theme-ripple-active .section-surface,
+  html.theme-ripple-active .section-surface-soft,
+  html.theme-ripple-active main,
+  html.theme-ripple-active [class*="bg-[#"],
+  html.theme-ripple-active [class*="bg-white"] {
+    background: transparent !important;
+    background-image: none !important;
+  }
+
+  html.theme-ripple-to-night h1,
+  html.theme-ripple-to-night h2,
+  html.theme-ripple-to-night h3,
+  html.theme-ripple-to-night h4,
+  html.theme-ripple-to-night p,
+  html.theme-ripple-to-night a,
+  html.theme-ripple-to-night button,
+  html.theme-ripple-to-night span {
+    color: #fff;
+  }
+
+  html.theme-ripple-to-day h1,
+  html.theme-ripple-to-day h2,
+  html.theme-ripple-to-day h3,
+  html.theme-ripple-to-day h4,
+  html.theme-ripple-to-day p,
+  html.theme-ripple-to-day a,
+  html.theme-ripple-to-day button,
+  html.theme-ripple-to-day span {
+    color: #222;
   }
 
   .search-panel {

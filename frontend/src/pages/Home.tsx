@@ -141,7 +141,7 @@ export default function Home() {
                 to={`/novels?cat=${encodeURIComponent(category.name)}`}
                 className="group flex items-center gap-3 rounded-lg bg-white/95 p-3 md:p-4 shadow-card hover:-translate-y-1 hover:shadow-card-hover transition"
               >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-cyan-100 text-lg">
+                <span className="portal-category-icon flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-cyan-100 text-lg">
                   <SimpleIcon name={category.icon} className="h-5 w-5" />
                 </span>
                 <span className="min-w-0">

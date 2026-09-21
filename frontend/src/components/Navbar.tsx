@@ -77,7 +77,11 @@ export default function Navbar({ nightMode, onToggleTheme }: { nightMode: boolea
 
   return (
     <>
-      <header className={`fixed w-full bg-[#f8f6ee]/78 backdrop-blur-md border-b border-white/40 z-40 transition-all duration-300 ${scrolled ? "py-2 shadow-md" : "py-3 shadow-sm"}`}>
+      <header className={`fixed w-full z-40 transition-all duration-300 ${
+        scrolled
+          ? "nav-scrolled bg-[#163330]/88 backdrop-blur-md border-b border-white/20 py-2 shadow-md"
+          : "bg-transparent border-b border-transparent py-3 shadow-none"
+      }`}>
         <div className="container mx-auto px-4 flex min-h-12 items-center gap-5">
           <Link to="/" className="flex shrink-0 items-center gap-3 px-1 py-1 transition hover:opacity-90" aria-label="首页">
             <span className="glass-logo" aria-hidden="true">

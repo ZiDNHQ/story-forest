@@ -11,5 +11,8 @@
     "db:migrate": "npm run prisma:migrate --prefix backend",
     "db:seed": "npm run seed --prefix backend",
     "db:backup": "npm run db:backup --prefix backend"
+  },
+  "devDependencies": {
+    "prisma": "^8.0.0-rc.15"
   }
 }
