@@ -25,3 +25,4 @@ npm-debug.log*
 
 # Prisma 生成的本地缓存（保留 schema 和 migrations）
 backend/generated/
+frontend/public/videos/*.mp4
