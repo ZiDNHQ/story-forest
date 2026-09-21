@@ -40,6 +40,10 @@
     backdrop-filter: blur(5px);
   }
 
+  .author-profile-page {
+    background: #d8d5cc;
+  }
+
   .footer-social {
     display: inline-flex;
     height: 2.5rem;
@@ -118,6 +122,9 @@
   }
   html[data-theme="night"] .section-surface-soft {
     background: #292a2e !important;
+  }
+  html[data-theme="night"] .author-profile-page {
+    background: #292a2e;
   }
   html[data-theme="night"] [class*="bg-[#264653"] {
     background: #202125 !important;

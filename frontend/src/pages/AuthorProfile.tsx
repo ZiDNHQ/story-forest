@@ -34,20 +34,23 @@ export default function AuthorProfile() {
 
   if (loading) {
     return (
-      <div className="container mx-auto px-4 py-10">
+      <div className="author-profile-page min-h-screen">
+        <div className="container mx-auto px-4 pt-24 pb-10">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {Array.from({ length: 3 }).map((_, i) => <StoryCardSkeleton key={i} />)}
+        </div>
         </div>
       </div>
     );
   }
 
   if (error || !author) {
-    return <div className="container mx-auto px-4 py-20 text-center text-red-500">{error || "作者不存在"}</div>;
+    return <div className="author-profile-page min-h-screen"><div className="container mx-auto px-4 pt-24 pb-20 text-center text-red-500">{error || "作者不存在"}</div></div>;
   }
 
   return (
-    <div className="container mx-auto px-4 py-10">
+    <div className="author-profile-page min-h-screen">
+      <div className="container mx-auto px-4 pt-24 pb-10">
       <section className="rounded-2xl bg-primary p-6 md:p-8 text-white shadow-card">
         <div className="flex flex-col sm:flex-row sm:items-center gap-5">
           <img src={author.avatar || ""} alt={author.name} className="w-24 h-24 rounded-full object-cover ring-4 ring-white/20" />
@@ -79,6 +82,7 @@ export default function AuthorProfile() {
 
       <div className="mt-8 text-center">
         <Link to="/" className="text-secondary hover:underline">返回首页</Link>
+      </div>
       </div>
     </div>
   );
