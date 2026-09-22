@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { Stories, StoryListItem } from "../services/api";
 import StoryCard from "../components/StoryCard";
 import StoryCardSkeleton from "../components/StoryCardSkeleton";
@@ -43,13 +43,10 @@ export default function TagResults() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-10">
-      <div className="flex items-center justify-between gap-4 mb-8">
-        <div>
-          <p className="text-sm text-secondary mb-1">标签筛选</p>
-          <h1 className="text-3xl font-bold text-primary">{tag || "未指定标签"}</h1>
-        </div>
-        <Link to="/" className="text-sm text-neutral-500 hover:text-secondary">返回首页</Link>
+    <div className="container mx-auto px-4 pb-10 pt-28 md:pt-32">
+      <div className="mb-8 rounded-2xl bg-white px-6 py-5 shadow-card">
+        <p className="mb-1 text-sm text-secondary">标签筛选</p>
+        <h1 className="text-3xl font-bold text-primary">{tag || "未指定标签"}</h1>
       </div>
 
       {!tag ? (

@@ -172,6 +172,20 @@ export async function getMyProfile(req: Request, res: Response) {
     },
   });
   const stories = author?.stories ?? [];
+  const [favorites, history] = await Promise.all([
+    prisma.favorite.findMany({
+      where: { userId: req.user.userId },
+      orderBy: { createdAt: "desc" },
+      take: 30,
+      select: { story: { select: storyListSelect } },
+    }),
+    prisma.viewHistory.findMany({
+      where: { userId: req.user.userId },
+      orderBy: { lastViewedAt: "desc" },
+      take: 30,
+      select: { lastViewedAt: true, story: { select: storyListSelect } },
+    }),
+  ]);
   return res.json({
     author: author ? {
       id: author.id,
@@ -184,6 +198,8 @@ export async function getMyProfile(req: Request, res: Response) {
     } : null,
     stories,
     totalViews: stories.reduce((sum, story) => sum + story.views, 0),
+    favorites: favorites.map((item) => item.story),
+    history: history.map((item) => ({ ...item.story, lastViewedAt: item.lastViewedAt })),
   });
 }
 
@@ -207,6 +223,16 @@ export async function getStory(req: Request, res: Response) {
   prisma.story
     .update({ where: { id: story.id }, data: { views: { increment: 1 } } })
     .catch(() => {});
+
+  if (req.user) {
+    prisma.viewHistory
+      .upsert({
+        where: { userId_storyId: { userId: req.user.userId, storyId: story.id } },
+        create: { userId: req.user.userId, storyId: story.id },
+        update: { lastViewedAt: new Date() },
+      })
+      .catch(() => {});
+  }
 
   const isFavorited = req.user
     ? await prisma.favorite

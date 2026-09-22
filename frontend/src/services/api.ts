@@ -69,6 +69,8 @@ export interface MyProfile {
   author: Author | null;
   stories: StoryListItem[];
   totalViews: number;
+  favorites: StoryListItem[];
+  history: (StoryListItem & { lastViewedAt: string })[];
 }
 
 export interface Announcement {

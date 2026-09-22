@@ -81,6 +81,16 @@ export default function Profile() {
             <h1 className="text-3xl font-bold">{user.username}</h1>
             <p className="text-white/70 mt-2">{author?.intro || user.bio || "还没有作者简介"}</p>
           </div>
+          <div className="flex flex-wrap gap-3 sm:ml-auto">
+            <Link to="/favorites" className="rounded-xl border border-white/20 bg-white/10 px-4 py-3 transition hover:bg-white/20">
+              <span className="block text-sm text-white/70">我的收藏</span>
+              <span className="mt-1 block text-xl font-bold">{profile?.favorites.length ?? 0}</span>
+            </Link>
+            <Link to="/history" className="rounded-xl border border-white/20 bg-white/10 px-4 py-3 transition hover:bg-white/20">
+              <span className="block text-sm text-white/70">浏览历史</span>
+              <span className="mt-1 block text-xl font-bold">{profile?.history.length ?? 0}</span>
+            </Link>
+          </div>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 mt-8 pt-5 border-t border-white/15">
           <div><div className="text-2xl font-bold">{profile?.stories.length ?? 0}</div><div className="text-sm text-white/65">已发布故事</div></div>
@@ -105,6 +115,7 @@ export default function Profile() {
       ) : (
         <div className="rounded-xl bg-white py-16 text-center text-neutral-500 shadow-card">你还没有发布故事，写下第一篇吧。</div>
       )}
+
     </div>
   );
 }

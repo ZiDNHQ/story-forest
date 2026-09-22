@@ -49,6 +49,7 @@ model Story {
   favorites   Favorite[]
   comments    Comment[]
   ratings     Rating[]
+  viewHistory ViewHistory[]
 
   @@index([category])
   @@index([authorId])
@@ -66,6 +67,7 @@ model User {
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
   favorites Favorite[]
+  viewHistory ViewHistory[]
   comments  Comment[]
   ratings   Rating[]
   author    Author?
@@ -81,6 +83,19 @@ model Favorite {
   story     Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
 
   @@unique([userId, storyId])
+}
+
+// 浏览历史
+model ViewHistory {
+  id           Int      @id @default(autoincrement())
+  userId       Int
+  storyId      Int
+  lastViewedAt DateTime @default(now())
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  story        Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, storyId])
+  @@index([userId, lastViewedAt])
 }
 
 // 评论

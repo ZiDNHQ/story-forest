@@ -14,6 +14,7 @@ import CodeHub from "./pages/CodeHub";
 import TopicHub from "./pages/TopicHub";
 import NovelHub from "./pages/NovelHub";
 import Admin from "./pages/Admin";
+import ProfileLibrary from "./pages/ProfileLibrary";
 import { useAuth } from "./services/auth";
 
 const THEME_RIPPLE_DURATION = 600;
@@ -87,6 +88,8 @@ export default function App() {
             <Route path="/novels" element={<NovelHub />} />
             <Route path="/publish" element={<Publish />} />
             <Route path="/profile" element={<Profile />} />
+            <Route path="/favorites" element={<ProfileLibrary mode="favorites" />} />
+            <Route path="/history" element={<ProfileLibrary mode="history" />} />
             <Route path="/author/:id" element={<AuthorProfile />} />
             <Route path="/admin" element={<AdminRoute />} />
             <Route path="/code" element={<CodeHub />} />
