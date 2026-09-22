@@ -17,6 +17,7 @@ export async function uploadAsset(req: Request, res: Response) {
   try {
     const url = await storeDataUrl(parsed.data.dataUrl, folder);
     if (!url) return res.status(503).json({ error: "对象存储不可用" });
+    req.log.info({ action: "asset.upload", userId: req.user?.userId, type: parsed.data.type }, "asset audit");
     return res.status(201).json({ url });
   } catch (error) {
     console.error("asset upload failed", error);

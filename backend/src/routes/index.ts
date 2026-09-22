@@ -1,6 +1,6 @@
 import { Router } from "express";
 import {
-  listStories, rankingStories, createStory, updateStory, deleteStory, getMyProfile, getStory, listCategories, listAuthors, getAuthorProfile, listAnnouncements,
+  listStories, adminListStories, rankingStories, createStory, updateStory, deleteStory, getMyProfile, getStory, listCategories, listAuthors, getAuthorProfile, listAnnouncements,
 } from "../controllers/storyController";
 import { adminAnnouncements, createAnnouncement, updateAnnouncement, deleteAnnouncement } from "../controllers/adminController";
 import { register, login, me, updateProfile } from "../controllers/authController";
@@ -13,6 +13,7 @@ import {
 import { authRequired, authOptional } from "../middleware/auth";
 import { adminRequired } from "../middleware/admin";
 import { uploadAsset } from "../controllers/assetController";
+import { loginRateLimit } from "../middleware/rateLimit";
 
 const router = Router();
 
@@ -22,6 +23,7 @@ router.get("/health", (_req, res) => res.json({ ok: true, time: new Date().toISO
 // 故事
 router.get("/stories", listStories);
 router.get("/stories/ranking", rankingStories);
+router.get("/admin/stories", authRequired, adminRequired, adminListStories);
 router.post("/stories", authRequired, createStory);
 router.put("/stories/:slug", authRequired, adminRequired, updateStory);
 router.delete("/stories/:slug", authRequired, adminRequired, deleteStory);
@@ -41,7 +43,7 @@ router.delete("/stories/:slug/favorite", removeFavorite);
 
 // 认证
 router.post("/auth/register", register);
-router.post("/auth/login", login);
+router.post("/auth/login", loginRateLimit, login);
 router.get("/auth/me", authRequired, me);
 router.put("/auth/me", authRequired, updateProfile);
 router.post("/assets", authRequired, uploadAsset);

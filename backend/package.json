@@ -12,7 +12,8 @@
     "prisma:deploy": "prisma migrate deploy",
     "db:studio": "prisma studio",
     "seed": "node scripts/assert-dev-db.cjs && tsx prisma/seed.ts",
-    "db:backup": "powershell -ExecutionPolicy Bypass -File scripts/backup-db.ps1"
+    "db:backup": "powershell -ExecutionPolicy Bypass -File scripts/backup-db.ps1",
+    "db:restore:verify": "powershell -ExecutionPolicy Bypass -File scripts/restore-db-verify.ps1"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

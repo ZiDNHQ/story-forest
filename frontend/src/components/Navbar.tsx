@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef, type MouseEvent as ReactMouseEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../services/auth";
 import { Stories, StoryListItem } from "../services/api";
 import AuthModal from "./AuthModal";
@@ -8,6 +8,7 @@ import SimpleIcon from "./SimpleIcon";
 
 export default function Navbar({ nightMode, onToggleTheme }: { nightMode: boolean; onToggleTheme: (event: ReactMouseEvent<HTMLButtonElement>) => void }) {
   const { user, logout } = useAuth();
+  const location = useLocation();
   const navigate = useNavigate();
   const [authMode, setAuthMode] = useState<"login" | "register" | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -74,12 +75,15 @@ export default function Navbar({ nightMode, onToggleTheme }: { nightMode: boolea
     },
     { to: "/notes", label: "随心随笔" },
   ];
+  const solidPage = location.pathname === "/admin" || location.pathname === "/profile" || location.pathname.startsWith("/author/");
 
   return (
     <>
       <header className={`fixed w-full z-40 transition-all duration-300 ${
-        scrolled
-          ? "nav-scrolled bg-[#163330]/88 backdrop-blur-md border-b border-white/20 py-2 shadow-md"
+        scrolled || solidPage
+          ? solidPage
+            ? "nav-scrolled bg-[#163330] border-b border-white/20 py-2 shadow-md"
+            : "nav-scrolled bg-[#163330]/88 backdrop-blur-md border-b border-white/20 py-2 shadow-md"
           : "bg-transparent border-b border-transparent py-3 shadow-none"
       }`}>
         <div className="container mx-auto px-4 flex min-h-12 items-center gap-5">

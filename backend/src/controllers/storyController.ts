@@ -18,7 +18,7 @@ const createStorySchema = z.object({
   content: z.string().trim().min(20, "正文至少 20 个字符").max(100000),
 });
 
-const updateStorySchema = createStorySchema.partial();
+const updateStorySchema = createStorySchema.partial().extend({ published: z.boolean().optional() });
 
 // GET /api/stories?page=1&limit=12&category=科幻&q=关键词&sort=updated|views|favorites|comments
 export async function listStories(req: Request, res: Response) {
@@ -70,6 +70,16 @@ export async function listStories(req: Request, res: Response) {
     total,
     pages: Math.ceil(total / limit),
   });
+}
+
+// GET /api/admin/stories
+export async function adminListStories(req: Request, res: Response) {
+  const items = await prisma.story.findMany({
+    select: { ...storyListSelect, published: true, updatedAt: true },
+    orderBy: [{ published: "asc" }, { updatedAt: "desc" }, { id: "desc" }],
+    take: 100,
+  });
+  return res.json({ items });
 }
 
 // GET /api/stories/ranking
@@ -129,8 +139,9 @@ export async function updateStory(req: Request, res: Response) {
   const story = await prisma.story.update({
     where: { slug: req.params.slug },
     data: { ...data, ...(data.content ? { wordCount: data.content.replace(/\s+/g, "").length } : {}) },
-    select: storyListSelect,
+    select: { ...storyListSelect, published: true },
   });
+  req.log.info({ action: "story.update", adminUserId: req.user?.userId, storyId: story.id, published: story.published }, "admin audit");
   return res.json({ story });
 }
 
@@ -138,6 +149,7 @@ export async function deleteStory(req: Request, res: Response) {
   const exists = await prisma.story.findUnique({ where: { slug: req.params.slug }, select: { id: true } });
   if (!exists) return res.status(404).json({ error: "故事不存在" });
   await prisma.story.delete({ where: { slug: req.params.slug } });
+  req.log.info({ action: "story.delete", adminUserId: req.user?.userId, storyId: exists.id }, "admin audit");
   return res.json({ ok: true });
 }
 

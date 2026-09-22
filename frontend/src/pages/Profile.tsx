@@ -57,12 +57,12 @@ export default function Profile() {
     reader.readAsDataURL(file);
   }
 
-  if (!user) return <div className="container mx-auto px-4 py-20 text-center text-neutral-500">请先登录后查看个人主页</div>;
-  if (error) return <div className="container mx-auto px-4 py-20 text-center text-red-500">{error}</div>;
+  if (!user) return <div className="container mx-auto px-4 pt-28 pb-20 text-center text-neutral-500">请先登录后查看个人主页</div>;
+  if (error) return <div className="container mx-auto px-4 pt-28 pb-20 text-center text-red-500">{error}</div>;
 
   const author = profile?.author;
   return (
-    <div className="container mx-auto px-4 py-10">
+    <div className="container mx-auto px-4 pb-10 pt-28 md:pt-32">
       <section className="rounded-2xl bg-primary p-6 md:p-8 text-white shadow-card">
         <div className="flex flex-col sm:flex-row sm:items-center gap-5">
           <div className="relative">

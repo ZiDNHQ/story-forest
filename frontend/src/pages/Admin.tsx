@@ -6,12 +6,14 @@ export default function Admin() {
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
+  const [announcementTitle, setAnnouncementTitle] = useState("");
+  const [announcementContent, setAnnouncementContent] = useState("");
 
   async function load() {
     setLoading(true);
     try {
       const [storyData, announcementData] = await Promise.all([
-        Stories.list({ limit: 50, sort: "updated" }),
+        Stories.adminList(),
         Announcements.adminList(),
       ]);
       setStories(storyData.items);
@@ -48,6 +50,28 @@ export default function Admin() {
     }
   }
 
+  async function togglePublished(story: StoryListItem) {
+    try {
+      const result = await Stories.update(story.slug, { published: !story.published });
+      setStories((current) => current.map((entry) => entry.id === story.id ? result.story : entry));
+    } catch {
+      setMessage("审核状态更新失败");
+    }
+  }
+
+  async function createAnnouncement(e: React.FormEvent) {
+    e.preventDefault();
+    if (!announcementTitle.trim() || !announcementContent.trim()) return;
+    try {
+      const result = await Announcements.create({ title: announcementTitle.trim(), content: announcementContent.trim() });
+      setAnnouncements((current) => [result.item, ...current]);
+      setAnnouncementTitle("");
+      setAnnouncementContent("");
+    } catch {
+      setMessage("公告创建失败");
+    }
+  }
+
   async function removeAnnouncement(id: number) {
     if (!window.confirm("确定删除这条公告吗？")) return;
     try {
@@ -72,11 +96,11 @@ export default function Admin() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-10">
+    <div className="container mx-auto px-4 pb-10 pt-28 md:pt-32">
       <div className="mb-8">
         <p className="text-sm text-secondary">ADMIN WORKSPACE</p>
         <h1 className="mt-1 text-3xl font-bold text-primary">管理员工作台</h1>
-        <p className="mt-2 text-neutral-500">管理已发布故事和站内公告。</p>
+        <p className="mt-2 text-neutral-500">审核故事发布状态，管理站内公告。</p>
       </div>
       {message && <div className="mb-5 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">{message}</div>}
       {loading ? <div className="py-20 text-center text-neutral-400">加载管理数据...</div> : (
@@ -87,8 +111,8 @@ export default function Admin() {
               {stories.map((story) => (
                 <div key={story.id} className="flex items-center gap-3 py-3">
                   <img src={story.coverImage} alt="" className="h-12 w-16 rounded object-cover" />
-                  <div className="min-w-0 flex-1"><div className="truncate font-medium text-primary">{story.title}</div><div className="mt-1 text-xs text-neutral-400">{story.category} · {story.author.name} · {story.views.toLocaleString()} 次浏览</div></div>
-                  <div className="flex shrink-0 gap-3 text-sm"><button onClick={() => editStory(story)} className="text-secondary hover:text-primary">编辑</button><button onClick={() => removeStory(story.slug)} className="text-red-500 hover:text-red-700">删除</button></div>
+                  <div className="min-w-0 flex-1"><div className="truncate font-medium text-primary">{story.title}</div><div className="mt-1 text-xs text-neutral-400">{story.category} · {story.author.name} · {story.views.toLocaleString()} 次浏览 · <span className={story.published ? "text-green-600" : "text-amber-600"}>{story.published ? "已发布" : "待审核"}</span></div></div>
+                  <div className="flex shrink-0 gap-3 text-sm"><button onClick={() => togglePublished(story)} className={story.published ? "text-amber-600 hover:text-amber-800" : "text-green-600 hover:text-green-800"}>{story.published ? "下架" : "发布"}</button><button onClick={() => editStory(story)} className="text-secondary hover:text-primary">编辑</button><button onClick={() => removeStory(story.slug)} className="text-red-500 hover:text-red-700">删除</button></div>
                 </div>
               ))}
               {!stories.length && <div className="py-10 text-center text-neutral-400">暂无可管理故事</div>}
@@ -96,6 +120,11 @@ export default function Admin() {
           </section>
           <section className="rounded-2xl bg-white p-5 shadow-card">
             <div className="mb-4 flex items-center justify-between"><h2 className="text-xl font-bold text-primary">公告管理</h2><span className="text-sm text-neutral-400">{announcements.length} 条</span></div>
+            <form onSubmit={createAnnouncement} className="mb-5 space-y-2 border-b border-neutral-100 pb-5">
+              <input value={announcementTitle} onChange={(e) => setAnnouncementTitle(e.target.value)} placeholder="公告标题" maxLength={100} className="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm" />
+              <textarea value={announcementContent} onChange={(e) => setAnnouncementContent(e.target.value)} placeholder="公告内容" maxLength={2000} rows={3} className="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm" />
+              <button type="submit" className="rounded-full bg-secondary px-4 py-2 text-sm text-white hover:bg-secondary/90">发布公告</button>
+            </form>
             <div className="space-y-3">
               {announcements.map((item) => (
                 <div key={item.id} className="rounded-lg border border-neutral-100 p-3"><div className="font-medium text-primary">{item.title}</div><p className="mt-1 line-clamp-2 text-sm text-neutral-500">{item.content}</p><div className="mt-3 flex gap-3 text-xs"><button onClick={() => editAnnouncement(item)} className="text-secondary hover:underline">编辑</button><button onClick={() => removeAnnouncement(item.id)} className="text-red-500 hover:underline">删除</button></div></div>

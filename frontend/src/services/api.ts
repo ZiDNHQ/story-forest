@@ -35,6 +35,7 @@ export interface StoryListItem {
   rating: number;
   ratingCount: number;
   featured: boolean;
+  published?: boolean;
   createdAt: string;
   _count: { favorites: number; comments: number };
   author: { id: number; name: string };
@@ -90,6 +91,7 @@ export const Stories = {
       .then((r) => r.data),
   ranking: (limit = 5, category?: string) =>
     api.get<{ items: StoryListItem[] }>("/stories/ranking", { params: { limit, category } }).then((r) => r.data),
+  adminList: () => api.get<{ items: StoryListItem[] }>("/admin/stories").then((r) => r.data),
   create: (body: {
     title: string;
     summary: string;
@@ -98,7 +100,7 @@ export const Stories = {
     coverImage: string;
     content: string;
   }) => api.post<{ story: StoryListItem }>("/stories", body).then((r) => r.data),
-  update: (slug: string, body: Partial<{ title: string; summary: string; category: string; tags: string[]; coverImage: string; content: string }>) =>
+  update: (slug: string, body: Partial<{ title: string; summary: string; category: string; tags: string[]; coverImage: string; content: string; published: boolean }>) =>
     api.put<{ story: StoryListItem }>(`/stories/${slug}`, body).then((r) => r.data),
   remove: (slug: string) => api.delete<{ ok: boolean }>(`/stories/${slug}`).then((r) => r.data),
   get: (slug: string) =>

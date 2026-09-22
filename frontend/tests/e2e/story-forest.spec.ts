@@ -4,6 +4,28 @@ const account = process.env.E2E_ACCOUNT || "admin@storyforest.local";
 const password = process.env.E2E_PASSWORD || "admin123";
 
 test.describe("故事森林关键流程", () => {
+  test("未登录用户不能访问管理员接口或上传资源", async ({ request }) => {
+    const adminResponse = await request.get("/api/admin/stories");
+    expect(adminResponse.status()).toBe(401);
+
+    const assetResponse = await request.post("/api/assets", {
+      data: { dataUrl: "data:image/png;base64,ZmFrZQ==", type: "avatar" },
+    });
+    expect(assetResponse.status()).toBe(401);
+  });
+
+  test("管理员可以打开审核工作台", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "登录" }).click();
+    await page.getByLabel("邮箱 / 用户名").fill(account);
+    await page.getByLabel("密码").fill(password);
+    await page.getByRole("dialog").getByRole("button", { name: "登录", exact: true }).click();
+    await page.getByRole("link", { name: "管理" }).click();
+    await expect(page).toHaveURL(/\/admin$/);
+    await expect(page.getByRole("heading", { name: "管理员工作台" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "故事管理" })).toBeVisible();
+  });
+
   test("登录后可以打开个人主页", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("button", { name: "登录" }).click();
