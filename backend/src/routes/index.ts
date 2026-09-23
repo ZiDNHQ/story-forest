@@ -1,6 +1,6 @@
 import { Router } from "express";
 import {
-  listStories, adminListStories, rankingStories, createStory, updateStory, deleteStory, getMyProfile, getStory, listCategories, listAuthors, getAuthorProfile, listAnnouncements,
+  listStories, adminListStories, bulkUpdateStoryStatus, rankingStories, createStory, updateStory, deleteStory, getMyProfile, getStory, listCategories, listAuthors, getAuthorProfile, listAnnouncements,
 } from "../controllers/storyController";
 import { adminAnnouncements, createAnnouncement, updateAnnouncement, deleteAnnouncement } from "../controllers/adminController";
 import { register, login, me, updateProfile } from "../controllers/authController";
@@ -24,6 +24,7 @@ router.get("/health", (_req, res) => res.json({ ok: true, time: new Date().toISO
 router.get("/stories", listStories);
 router.get("/stories/ranking", rankingStories);
 router.get("/admin/stories", authRequired, adminRequired, adminListStories);
+router.post("/admin/stories/bulk-status", authRequired, adminRequired, bulkUpdateStoryStatus);
 router.post("/stories", authRequired, createStory);
 router.put("/stories/:slug", authRequired, adminRequired, updateStory);
 router.delete("/stories/:slug", authRequired, adminRequired, deleteStory);

@@ -29,8 +29,8 @@ app.use(cors({
   },
   credentials: true,
 }));
-app.use(express.json({ limit: "10mb" }));
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: process.env.REQUEST_BODY_LIMIT || "12mb" }));
+app.use(express.urlencoded({ extended: true, limit: process.env.REQUEST_BODY_LIMIT || "12mb" }));
 
 // JWT is sent in an Authorization header, but reject cross-site state changes when a browser sends Origin.
 app.use((req, res, next) => {

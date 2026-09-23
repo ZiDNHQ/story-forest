@@ -16,7 +16,6 @@ const homeSections = [
 export default function Home() {
   const [featured, setFeatured] = useState<StoryListItem[]>([]);
   const [latest, setLatest] = useState<StoryListItem[]>([]);
-  const [ranking, setRanking] = useState<StoryListItem[]>([]);
   const [authors, setAuthors] = useState<Author[]>([]);
   const [sectionStories, setSectionStories] = useState<Record<string, StoryListItem[]>>({});
   const [page, setPage] = useState(1);
@@ -37,15 +36,14 @@ export default function Home() {
       results.flatMap((result) => result.items).forEach((story) => unique.set(story.id, story));
       return [section.key, [...unique.values()].sort((a, b) => b.views - a.views).slice(0, 3)] as const;
     });
-    Promise.all([Stories.list({ limit: 15 }), Stories.authors(), Stories.ranking(8), Announcements.list(), Promise.all(sectionRequests)])
-      .then(([data, authorData, rankingData, announcementData, sections]) => {
+    Promise.all([Stories.list({ limit: 15 }), Stories.authors(), Announcements.list(), Promise.all(sectionRequests)])
+      .then(([data, authorData, announcementData, sections]) => {
         setFeatured(data.items.filter((s) => s.featured));
         setLatest(data.items);
         setPage(data.page);
         setPages(data.pages);
         setVisibleCount(Math.min(15, data.items.length));
         setAuthors(authorData.authors);
-        setRanking(rankingData.items);
         setAnnouncements(announcementData.items);
         setSectionStories(Object.fromEntries(sections));
       })
@@ -269,32 +267,6 @@ export default function Home() {
                 </div>
               ))}
         </div>
-        </div>
-      </section>
-
-      {/* 阅读排行榜 */}
-      <section className="section-surface-soft py-10">
-        <div className="container mx-auto px-4">
-          <div className="flex items-end justify-between mb-6">
-            <div>
-              <h2 className="text-2xl md:text-3xl font-bold text-primary">阅读排行榜</h2>
-              <p className="text-neutral-500 text-sm mt-1">根据真实阅读量实时更新</p>
-            </div>
-            <Link to="/recommend" className="text-secondary hover:underline text-sm">查看全部</Link>
-          </div>
-          <div className="grid md:grid-cols-2 lg:grid-cols-5 gap-3">
-            {loading
-              ? Array.from({ length: 5 }).map((_, i) => <div key={i} className="h-24 rounded-xl skeleton" />)
-              : ranking.map((story, index) => (
-                  <Link key={story.id} to={`/story/${story.slug}`} className="group flex items-center gap-3 rounded-xl bg-white/75 p-3 hover:bg-white transition">
-                    <span className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center font-bold ${index < 3 ? "bg-amber-400 text-[#263b35]" : "bg-neutral-200 text-neutral-600"}`}>{index + 1}</span>
-                    <div className="min-w-0">
-                      <div className="font-semibold text-primary truncate group-hover:text-secondary">{story.title}</div>
-                      <div className="text-xs text-neutral-500 mt-1 flex items-center gap-2">{story.author.name} · <StoryMetrics views={story.views} className="text-xs" /></div>
-                    </div>
-                  </Link>
-                ))}
-          </div>
         </div>
       </section>
 

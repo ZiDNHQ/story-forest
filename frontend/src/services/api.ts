@@ -78,6 +78,7 @@ export interface Announcement {
   title: string;
   content: string;
   published: boolean;
+  publishAt: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -94,6 +95,8 @@ export const Stories = {
   ranking: (limit = 5, category?: string) =>
     api.get<{ items: StoryListItem[] }>("/stories/ranking", { params: { limit, category } }).then((r) => r.data),
   adminList: () => api.get<{ items: StoryListItem[] }>("/admin/stories").then((r) => r.data),
+  bulkStatus: (storyIds: number[], published: boolean) =>
+    api.post<{ updated: number }>("/admin/stories/bulk-status", { storyIds, published }).then((r) => r.data),
   create: (body: {
     title: string;
     summary: string;
@@ -136,8 +139,8 @@ export const Profile = {
 export const Announcements = {
   list: () => api.get<{ items: Announcement[] }>("/announcements").then((r) => r.data),
   adminList: () => api.get<{ items: Announcement[] }>("/admin/announcements").then((r) => r.data),
-  create: (body: { title: string; content: string; published?: boolean }) => api.post<{ item: Announcement }>("/admin/announcements", body).then((r) => r.data),
-  update: (id: number, body: Partial<{ title: string; content: string; published: boolean }>) => api.put<{ item: Announcement }>(`/admin/announcements/${id}`, body).then((r) => r.data),
+  create: (body: { title: string; content: string; published?: boolean; publishAt?: string | null }) => api.post<{ item: Announcement }>("/admin/announcements", body).then((r) => r.data),
+  update: (id: number, body: Partial<{ title: string; content: string; published: boolean; publishAt: string | null }>) => api.put<{ item: Announcement }>(`/admin/announcements/${id}`, body).then((r) => r.data),
   remove: (id: number) => api.delete<{ ok: boolean }>(`/admin/announcements/${id}`).then((r) => r.data),
 };
 

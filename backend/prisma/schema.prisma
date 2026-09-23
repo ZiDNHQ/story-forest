@@ -128,6 +128,7 @@ model Announcement {
   title     String
   content   String
   published Boolean  @default(true)
+  publishAt DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }

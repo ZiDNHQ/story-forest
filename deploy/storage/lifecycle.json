@@ -1,0 +1,19 @@
+{
+  "Rules": [
+    {
+      "ID": "abort-incomplete-uploads",
+      "Status": "Enabled",
+      "AbortIncompleteMultipartUpload": { "DaysAfterInitiation": 1 }
+    },
+    {
+      "ID": "expire-old-upload-revisions",
+      "Status": "Enabled",
+      "NoncurrentVersionExpiration": { "NoncurrentDays": 30 }
+    },
+    {
+      "ID": "transition-cold-media",
+      "Status": "Enabled",
+      "Transitions": [{ "Days": 90, "StorageClass": "STANDARD_IA" }]
+    }
+  ]
+}

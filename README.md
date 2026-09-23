@@ -12,8 +12,8 @@
 
 | 板块 | 地址 | 子分类 |
 | --- | --- | --- |
-| 首页（已启用） | `/` | 背景视频、最新内容、精选内容、专区热门、阅读排行榜、优秀作者、公告 |
-| 小说专区（已启用） | `/novels` | 科幻、悬疑、言情、历史、冒险 |
+| 首页 | `/` | 最新内容、精选内容、专区热门、优秀作者、公告 |
+| 小说专区 | `/novels` | 科幻、悬疑、言情、历史、冒险 |
 | 代码专区 | `/code` | 前端开发、后端开发、实用软件、开源项目 |
 | 生活专区 | `/life` | 生活日常、旅行见闻、美食记录、学习笔记、职业经验 |
 | 随心随笔 | `/notes` | 随心随笔 |
@@ -48,7 +48,7 @@
 - 注册新用户
 - JWT 登录状态保持 7 天，具体由环境变量控制
 - 个人主页查看自己发布的内容和总浏览量
-- 上传头像，头像以 Data URL 形式保存到数据库
+- 上传头像；配置对象存储后保存为 CDN 资源 URL，未配置时开发环境可回退为 Data URL
 - 修改个人简介
 - 查看自己的收藏列表
 - 个人主页查看最近浏览历史
@@ -122,6 +122,10 @@ story-forest/
 │   │   ├── routes/index.ts          # API 路由汇总
 │   │   └── server.ts                # Express 服务入口
 │   ├── .env.example
+│   ├── scripts/
+│   │   ├── backup-db.ps1          # 数据库备份、异地复制和失败告警
+│   │   ├── restore-db-verify.ps1  # 隔离库恢复演练和结果校验
+│   │   └── production-drill.ps1  # 隔离部署环境综合验证
 │   ├── package.json
 │   └── tsconfig.json
 ├── frontend/
@@ -163,6 +167,7 @@ story-forest/
 │   ├── package.json
 │   └── tsconfig.json
 ├── docker-compose.yml                # PostgreSQL 16
+├── deploy/                           # Nginx、WAF 和对象存储生产基线
 ├── package.json                      # 根目录脚本
 └── README.md
 ```
@@ -298,6 +303,7 @@ http://localhost:5173
 | `npm run db:up` | 启动 PostgreSQL Docker 容器 |
 | `npm run db:migrate` | 执行 Prisma 开发迁移 |
 | `npm run db:seed` | 写入演示数据 |
+| `npm run db:backup` | 创建数据库备份 |
 | `npm run dev:backend` | 从根目录启动后端开发服务 |
 | `npm run dev:frontend` | 从根目录启动前端开发服务 |
 
@@ -312,6 +318,10 @@ http://localhost:5173
 | `npm run prisma:migrate` | 创建开发迁移 |
 | `npm run prisma:deploy` | 部署已有迁移 |
 | `npm run seed` | 执行种子脚本 |
+| `npm run db:backup` | 创建 custom 格式数据库备份 |
+| `npm run db:restore:verify` | 在指定数据库恢复并校验备份 |
+| `npm run db:restore:drill` | 使用 `ISOLATED_DATABASE_URL` 执行隔离库恢复演练 |
+| `npm run ops:production-drill` | 验证健康检查、对象存储、隔离恢复和告警 webhook |
 
 前端脚本：
 
@@ -377,6 +387,8 @@ http://localhost:5173
 | POST | `/stories` | 登录 | 发布故事 |
 | PUT | `/stories/:slug` | 管理员 | 修改故事 |
 | DELETE | `/stories/:slug` | 管理员 | 删除故事 |
+| GET | `/admin/stories` | 管理员 | 获取待审核和已发布故事 |
+| POST | `/admin/stories/bulk-status` | 管理员 | 批量发布或下架故事，最多 100 篇 |
 | GET | `/stories/:slug/comments` | 无 | 获取评论 |
 | POST | `/stories/:slug/comments` | 登录 | 发表评论，最多 500 字 |
 | POST | `/stories/:slug/rate` | 登录 | 评分 1 到 5，支持重复评分更新 |
@@ -394,6 +406,12 @@ http://localhost:5173
 | PUT | `/auth/me` | 登录 | 修改头像和个人简介 |
 | GET | `/profile` | 登录 | 获取当前作者资料、作品和总浏览量 |
 
+### 资源上传接口
+
+| 方法 | 路径 | 鉴权 | 说明 |
+| --- | --- | --- | --- |
+| POST | `/assets` | 登录 | 上传头像、封面或视频到对象存储并返回资源 URL |
+
 ### 管理员公告接口
 
 | 方法 | 路径 | 鉴权 | 说明 |
@@ -402,6 +420,8 @@ http://localhost:5173
 | POST | `/admin/announcements` | 管理员 | 创建公告 |
 | PUT | `/admin/announcements/:id` | 管理员 | 修改公告 |
 | DELETE | `/admin/announcements/:id` | 管理员 | 删除公告 |
+
+公告支持 `published=false` 草稿状态，以及可选的 `publishAt` 定时发布时间。公开公告接口只返回已发布且已到发布时间的公告。
 
 ## 九、数据库模型
 
@@ -505,10 +525,10 @@ GET http://localhost:4000/api/health
 
 ## 十三、当前已知事项
 
-1. 管理员工作台目前管理已发布故事；未发布内容的专用审核列表仍可继续扩展。
+1. 管理员工作台支持查看待审核和已发布故事，并执行发布、下架、编辑和删除操作。
 2. 代码专区和生活专区的分类是独立 URL，但共用页面组件，不是每个分类一个 `.tsx` 文件。
 3. `GET /stories/ranking` 主要按浏览量和评分排序；代码/生活专区支持通过 `sort` 参数由后端按更新、浏览、收藏和评论排序。
-4. 未配置对象存储时，头像和封面仍会回退为 Data URL；生产环境建议配置 S3 兼容存储。
+4. 未配置对象存储时，头像和封面仍会回退为 Data URL；生产环境必须配置 S3 兼容存储和 CDN。
 5. 首页背景视频默认使用前端 `public` 资源，也可以通过 `VITE_HERO_VIDEO_URL` 配置对象存储或 CDN 地址。
 6. Playwright 关键流程测试已加入；目前仍缺少更完整的单元测试和管理员端到端测试。
 7. 后端 `tsconfig.json` 已移除新版 TypeScript 弃用的 `moduleResolution=node`、`baseUrl` 和未使用的路径别名配置。
@@ -519,8 +539,9 @@ GET http://localhost:4000/api/health
 
 管理员工作台目前支持：
 
-- 查看已发布故事
-- 修改故事标题和简介
+- 查看待审核和已发布故事
+- 修改故事标题、简介和发布状态
+- 发布或下架故事
 - 删除故事
 - 查看公告
 - 编辑公告标题和内容
@@ -560,6 +581,8 @@ POST /api/assets
 
 `type` 可选：`avatar`、`cover`、`video`。
 
+当前接口使用 base64 JSON，单个资源最大 15MB；支持 JPEG、PNG、WebP、MP4、WebM 和 QuickTime。生产环境可通过 `CLAMSCAN_BIN` 启用 ClamAV 扫描，并通过 `CDN_PURGE_URL` 在上传后触发 CDN 缓存失效。大视频应改用预签名 URL 直传，不应简单放大 API 请求体限制。
+
 相关环境变量：
 
 ```env
@@ -572,7 +595,7 @@ AWS_ACCESS_KEY_ID="..."
 AWS_SECRET_ACCESS_KEY="..."
 ```
 
-未配置对象存储时，开发环境头像上传会回退为数据库 Data URL，以保持本地开发可用。生产环境建议配置对象存储后再上传头像、封面和视频，避免把大文件写入 PostgreSQL。
+未配置对象存储时，开发环境头像上传会回退为数据库 Data URL，以保持本地开发可用。生产环境必须配置对象存储后再上传头像、封面和视频，避免把大文件写入 PostgreSQL。
 
 ## 十七、安全配置
 
@@ -592,7 +615,7 @@ RATE_LIMIT_MAX="300"
 CLIENT_ORIGIN="http://localhost:5173,https://your-domain.example"
 ```
 
-当前 JWT 通过 Authorization 请求头传递，不使用 Cookie，因此 CSRF 风险较低；来源校验仍作为额外保护。生产部署时还应在反向代理层配置 HTTPS、请求体大小、WAF 和更细分的登录接口限流。
+当前 JWT 通过 Authorization 请求头传递，不使用 Cookie，因此 CSRF 风险较低；来源校验仍作为额外保护。生产边缘配置示例见 `deploy/nginx/story-forest.conf`，包含 HTTPS、请求体大小和分层限流；WAF、IP/地区策略应在托管边缘层启用。
 
 登录接口已增加独立限流，生产环境默认同一 IP 15 分钟最多尝试 10 次。可按部署规模调整：
 
@@ -612,19 +635,21 @@ LOGIN_RATE_LIMIT_MAX="10"
 - 生产环境连接本机数据库时拒绝执行
 - 只有显式设置 `ALLOW_DESTRUCTIVE_DB_COMMANDS=true` 才允许例外操作
 
-数据库备份需要本机安装 PostgreSQL 的 `pg_dump`：
+数据库备份需要本机安装 PostgreSQL 的 `pg_dump`。脚本默认生成 custom 格式 `.dump` 文件，并可通过 `BACKUP_REMOTE_URI` 使用 AWS CLI 或 rclone 复制到异地存储：
 
 ```powershell
 npm run db:backup
 ```
 
-备份文件默认写入 `backend/backups/`，文件名包含时间戳。生产环境建议使用云数据库自动备份、定期恢复演练和异地备份，不要只依赖本地 SQL 文件。
+备份文件默认写入 `backend/backups/`，文件名包含时间戳。生产环境应配置定时任务、异地复制和 `BACKUP_ALERT_WEBHOOK` 失败告警，不要只依赖本地备份文件。
 
 可以在隔离数据库执行恢复演练。该脚本要求显式设置 `CONFIRM_RESTORE=YES`，并在恢复后查询故事数量：
 
 ```powershell
 $env:CONFIRM_RESTORE="YES"
-npm run db:restore:verify -- -BackupFile .\backups\story-forest-20260922-120000.sql -DatabaseUrl $env:STAGING_DATABASE_URL
+npm run db:restore:verify --prefix backend -- -BackupFile .\backups\story-forest-20260922-120000.dump -DatabaseUrl $env:ISOLATED_DATABASE_URL
+# 或直接执行定向隔离库演练
+npm run db:restore:drill --prefix backend -- -BackupFile .\backups\story-forest-20260922-120000.dump
 ```
 
 不要把恢复脚本指向生产数据库；恢复演练应记录备份时间点、恢复耗时、校验结果和回滚方式。
@@ -666,13 +691,21 @@ npm run test:e2e
 
 测试账号只应用于本地或专用测试数据库，不能使用生产账号。
 
-## 二十、后续建议
+## 二十、生产演练
 
-- 管理员工作台已支持未发布故事审核、发布和下架；后续可增加批量审核
-- 管理员工作台已支持公告创建；后续可增加草稿和定时发布
-- 已补充管理员接口和资源上传权限的端到端测试；对象存储成功上传和备份恢复仍需在隔离部署环境验证
-- 生产环境将封面、头像、视频、首页背景视频迁移到 S3 兼容对象存储，并通过 `STORAGE_PUBLIC_BASE_URL` 和 `VITE_HERO_VIDEO_URL` 指向 CDN
-- 建立定期数据库备份、异地保留、隔离库恢复演练和恢复耗时/失败告警
-- 在反向代理或云边缘层启用 WAF、HTTPS、请求体限制和 IP/地区策略，并与应用层登录限流分层配置
-- 将审计日志发送到集中日志平台，针对登录失败激增、管理员删除/下架、资源上传失败建立告警和审计检索
-- 增加对象存储生命周期、病毒扫描、内容类型校验和 CDN 缓存失效策略
+在隔离部署环境设置以下变量后执行综合验证。脚本不会读取或打印生产密钥；上传检查使用专用测试账号令牌，恢复目标必须是隔离数据库：
+
+```powershell
+$env:DRILL_API_BASE_URL="https://staging.example.com"
+$env:ISOLATED_DATABASE_URL="postgresql://.../storyforest_drill"
+$env:DRILL_BACKUP_FILE=".\backups\story-forest-latest.dump"
+$env:DRILL_AUTH_TOKEN="<staging-admin-token>"
+$env:BACKUP_ALERT_WEBHOOK="https://alerts.example.com/hooks/story-forest"
+npm run ops:production-drill --prefix backend
+```
+
+演练会记录 API 健康检查、对象存储上传、隔离库恢复和告警 webhook 的通过/失败状态与耗时。未设置令牌或 webhook 时对应检查会标记为跳过；生产发布前应要求这些检查全部通过。
+
+## 二十一、后续建议
+
+- 补充更完整的单元测试和管理员端到端测试

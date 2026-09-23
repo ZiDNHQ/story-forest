@@ -82,6 +82,21 @@ export async function adminListStories(req: Request, res: Response) {
   return res.json({ items });
 }
 
+export async function bulkUpdateStoryStatus(req: Request, res: Response) {
+  const parsed = z.object({
+    storyIds: z.array(z.number().int().positive()).min(1).max(100),
+    published: z.boolean(),
+  }).safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "批量审核参数不正确" });
+
+  const result = await prisma.story.updateMany({
+    where: { id: { in: parsed.data.storyIds } },
+    data: { published: parsed.data.published },
+  });
+  req.log.info({ action: parsed.data.published ? "story.bulk_publish" : "story.bulk_unpublish", adminUserId: req.user?.userId, storyIds: parsed.data.storyIds, count: result.count }, "admin audit");
+  return res.json({ updated: result.count });
+}
+
 // GET /api/stories/ranking
 export async function rankingStories(req: Request, res: Response) {
   const limit = Math.min(10, Math.max(3, Number(req.query.limit) || 5));

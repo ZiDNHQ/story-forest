@@ -61,11 +61,18 @@ export async function login(req: Request, res: Response) {
   const user = await prisma.user.findFirst({
     where: { OR: [{ email: account }, { username: account }] },
   });
-  if (!user) return res.status(401).json({ error: "账号或密码错误" });
+  if (!user) {
+    req.log.warn({ action: "auth.login.failure", account, ip: req.ip, reason: "unknown_account" }, "authentication audit");
+    return res.status(401).json({ error: "账号或密码错误" });
+  }
 
   const ok = await bcrypt.compare(password, user.password);
-  if (!ok) return res.status(401).json({ error: "账号或密码错误" });
+  if (!ok) {
+    req.log.warn({ action: "auth.login.failure", userId: user.id, account, ip: req.ip, reason: "invalid_password" }, "authentication audit");
+    return res.status(401).json({ error: "账号或密码错误" });
+  }
 
+  req.log.info({ action: "auth.login.success", userId: user.id, ip: req.ip }, "authentication audit");
   const token = signToken(user.id, user.username, user.role);
   return res.json({ token, user: publicUser(user) });
 }

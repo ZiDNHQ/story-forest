@@ -20,7 +20,7 @@ export async function uploadAsset(req: Request, res: Response) {
     req.log.info({ action: "asset.upload", userId: req.user?.userId, type: parsed.data.type }, "asset audit");
     return res.status(201).json({ url });
   } catch (error) {
-    console.error("asset upload failed", error);
+    req.log.error({ action: "asset.upload.failure", userId: req.user?.userId, type: parsed.data.type, error }, "asset audit");
     return res.status(500).json({ error: "资源上传失败" });
   }
 }

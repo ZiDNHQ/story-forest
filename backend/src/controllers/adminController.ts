@@ -6,6 +6,7 @@ const announcementSchema = z.object({
   title: z.string().trim().min(2, "公告标题至少 2 个字符").max(80),
   content: z.string().trim().min(2, "公告内容不能为空").max(500),
   published: z.boolean().optional(),
+  publishAt: z.preprocess((value) => value === "" ? null : value, z.coerce.date().nullable().optional()),
 });
 
 export async function adminAnnouncements(_req: Request, res: Response) {
