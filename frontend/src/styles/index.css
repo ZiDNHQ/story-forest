@@ -409,3 +409,44 @@
 .story-content p:last-child {
   @apply mb-0;
 }
+.story-content h1,
+.story-content h2,
+.story-content h3,
+.story-content h4 {
+  @apply font-bold leading-tight text-primary;
+}
+.story-content h1 { @apply mb-5 text-3xl; }
+.story-content h2 { @apply mb-4 mt-8 text-2xl; }
+.story-content h3 { @apply mb-3 mt-6 text-xl; }
+.story-content ul,
+.story-content ol {
+  @apply mb-4 pl-6 leading-8 text-neutral-700;
+}
+.story-content ul { list-style: disc; }
+.story-content ol { list-style: decimal; }
+.story-content blockquote {
+  @apply mb-4 border-l-4 border-amber-400 pl-4 italic text-neutral-500;
+}
+.story-content a {
+  @apply text-secondary underline underline-offset-4;
+}
+.story-content :not(pre) > code {
+  @apply rounded bg-[#eef3f1] px-1.5 py-0.5 text-sm text-[#a44b35];
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+.story-content pre {
+  @apply mb-5 overflow-x-auto rounded-xl bg-[#172524] p-4 text-sm leading-7 text-[#e7f2ee];
+}
+.story-content pre code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+.story-content table {
+  @apply mb-5 block max-w-full overflow-x-auto border-collapse;
+}
+.story-content th,
+.story-content td {
+  @apply border border-[#dce6e2] px-3 py-2 text-left;
+}
+.story-content th {
+  @apply bg-[#f3f6f5] font-semibold text-primary;
+}

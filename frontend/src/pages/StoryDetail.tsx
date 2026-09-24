@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { Stories, StoryDetail as StoryDetailType, Comment } from "../services/api";
 import { useAuth } from "../services/auth";
 import StoryMetrics from "../components/StoryMetrics";
@@ -8,12 +10,14 @@ import SimpleIcon from "../components/SimpleIcon";
 export default function StoryDetail() {
   const { slug = "" } = useParams();
   const { user } = useAuth();
-  const [data, setData] = useState<{ story: StoryDetailType; isFavorited: boolean } | null>(null);
+  const [data, setData] = useState<{ story: StoryDetailType; isFavorited: boolean; isFollowing: boolean; isOwn: boolean } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [commentText, setCommentText] = useState("");
   const [comments, setComments] = useState<Comment[]>([]);
   const [favorited, setFavorited] = useState(false);
+  const [following, setFollowing] = useState(false);
+  const [followLoading, setFollowLoading] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -23,6 +27,7 @@ export default function StoryDetail() {
       .then((d) => {
         setData(d);
         setFavorited(d.isFavorited);
+        setFollowing(d.isFollowing);
         setComments(d.story.comments);
       })
       .catch((e) => setError(e.response?.data?.error || "故事加载失败"))
@@ -46,6 +51,27 @@ export default function StoryDetail() {
     } catch (e: unknown) {
       const err = e as { response?: { data?: { error?: string } } };
       setActionError(err.response?.data?.error || "操作失败");
+    }
+  }
+
+  async function toggleFollow() {
+    if (!user) {
+      setActionError("请先登录");
+      return;
+    }
+    if (!data || followLoading) return;
+    setFollowLoading(true);
+    try {
+      const result = following
+        ? await Stories.unfollowAuthor(data.story.author.id)
+        : await Stories.followAuthor(data.story.author.id);
+      setFollowing(result.following);
+      setActionError(null);
+    } catch (e: unknown) {
+      const err = e as { response?: { data?: { error?: string } } };
+      setActionError(err.response?.data?.error || "关注操作失败");
+    } finally {
+      setFollowLoading(false);
     }
   }
 
@@ -76,7 +102,6 @@ export default function StoryDetail() {
   );
 
   const { story } = data;
-  const paragraphs = story.content.split("\n\n").filter(Boolean);
 
   return (
     <div>
@@ -106,9 +131,7 @@ export default function StoryDetail() {
           {/* 正文 */}
           <div className="bg-white rounded-xl shadow-card p-6 md:p-8">
             <div className="story-content">
-              {paragraphs.map((p, i) => (
-                <p key={i}>{p}</p>
-              ))}
+              <ReactMarkdown remarkPlugins={[remarkGfm]}>{story.content}</ReactMarkdown>
             </div>
 
             <div className="flex items-center gap-4 mt-8 pt-6 border-t border-neutral-200">
@@ -138,6 +161,16 @@ export default function StoryDetail() {
                 </div>
               </Link>
               <p className="text-sm text-neutral-500 mt-3">{story.author.intro}</p>
+              {user && !data.isOwn && (
+                <button
+                  type="button"
+                  onClick={toggleFollow}
+                  disabled={followLoading}
+                  className={`mt-4 w-full rounded-full border px-4 py-2 text-sm font-medium transition ${following ? "border-secondary bg-secondary/10 text-secondary hover:bg-secondary/15" : "border-secondary bg-secondary text-white hover:bg-secondary/90"}`}
+                >
+                  {followLoading ? "处理中..." : following ? "已关注" : "关注作者"}
+                </button>
+              )}
             </div>
 
             <div className="bg-white rounded-xl shadow-card p-6">

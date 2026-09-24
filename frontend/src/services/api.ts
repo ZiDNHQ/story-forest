@@ -71,6 +71,8 @@ export interface MyProfile {
   totalViews: number;
   favorites: StoryListItem[];
   history: (StoryListItem & { lastViewedAt: string })[];
+  followers: { id: number; username: string; avatar: string | null }[];
+  following: { id: number; name: string; avatar: string | null; intro: string | null }[];
 }
 
 export interface Announcement {
@@ -110,13 +112,15 @@ export const Stories = {
   remove: (slug: string) => api.delete<{ ok: boolean }>(`/stories/${slug}`).then((r) => r.data),
   get: (slug: string) =>
     api
-      .get<{ story: StoryDetail; isFavorited: boolean }>(`/stories/${slug}`)
+      .get<{ story: StoryDetail; isFavorited: boolean; isFollowing: boolean; isOwn: boolean }>(`/stories/${slug}`)
       .then((r) => r.data),
   categories: () =>
     api.get<{ categories: { name: string; count: number }[] }>("/categories").then((r) => r.data),
   authors: () => api.get<{ authors: Author[] }>("/authors").then((r) => r.data),
   authorProfile: (id: number) =>
-    api.get<{ author: Author | null; stories: StoryListItem[]; totalViews: number }>(`/authors/${id}`).then((r) => r.data),
+    api.get<{ author: Author | null; stories: StoryListItem[]; totalViews: number; followerCount: number; isFollowing: boolean; isOwn: boolean }>(`/authors/${id}`).then((r) => r.data),
+  followAuthor: (id: number) => api.post<{ following: boolean }>(`/authors/${id}/follow`).then((r) => r.data),
+  unfollowAuthor: (id: number) => api.delete<{ following: boolean }>(`/authors/${id}/follow`).then((r) => r.data),
   comments: (slug: string) =>
     api.get<{ items: Comment[] }>(`/stories/${slug}/comments`).then((r) => r.data),
   createComment: (slug: string, content: string) =>

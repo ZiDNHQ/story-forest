@@ -75,7 +75,7 @@ export default function Navbar({ nightMode, onToggleTheme }: { nightMode: boolea
     },
     { to: "/notes", label: "随心随笔" },
   ];
-  const solidPage = location.pathname === "/admin" || location.pathname === "/profile" || location.pathname === "/tag" || location.pathname === "/favorites" || location.pathname === "/history" || location.pathname.startsWith("/author/");
+  const solidPage = location.pathname === "/admin" || location.pathname === "/profile" || location.pathname === "/publish" || location.pathname === "/tag" || location.pathname === "/favorites" || location.pathname === "/history" || location.pathname.startsWith("/author/");
 
   return (
     <>

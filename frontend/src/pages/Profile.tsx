@@ -90,6 +90,14 @@ export default function Profile() {
               <span className="block text-sm text-white/70">浏览历史</span>
               <span className="mt-1 block text-xl font-bold">{profile?.history.length ?? 0}</span>
             </Link>
+            <Link to="/profile/following" className="rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-left transition hover:bg-white/20">
+              <span className="block text-sm text-white/70">关注作者</span>
+              <span className="mt-1 block text-xl font-bold">{profile?.following.length ?? 0}</span>
+            </Link>
+            <Link to="/profile/followers" className="rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-left transition hover:bg-white/20">
+              <span className="block text-sm text-white/70">我的粉丝</span>
+              <span className="mt-1 block text-xl font-bold">{profile?.followers.length ?? 0}</span>
+            </Link>
           </div>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 mt-8 pt-5 border-t border-white/15">

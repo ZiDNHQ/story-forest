@@ -14,6 +14,7 @@ import { authRequired, authOptional } from "../middleware/auth";
 import { adminRequired } from "../middleware/admin";
 import { uploadAsset } from "../controllers/assetController";
 import { loginRateLimit } from "../middleware/rateLimit";
+import { addFollow, removeFollow } from "../controllers/followController";
 
 const router = Router();
 
@@ -32,7 +33,9 @@ router.get("/profile", authRequired, getMyProfile);
 router.get("/stories/:slug", authOptional, getStory);
 router.get("/categories", listCategories);
 router.get("/authors", listAuthors);
-router.get("/authors/:id", getAuthorProfile);
+router.get("/authors/:id", authOptional, getAuthorProfile);
+router.post("/authors/:id/follow", addFollow);
+router.delete("/authors/:id/follow", removeFollow);
 router.get("/announcements", listAnnouncements);
 
 // 故事互动：评论、评分、收藏

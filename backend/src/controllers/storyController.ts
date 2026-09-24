@@ -187,7 +187,7 @@ export async function getMyProfile(req: Request, res: Response) {
     },
   });
   const stories = author?.stories ?? [];
-  const [favorites, history] = await Promise.all([
+  const [favorites, history, followers, following] = await Promise.all([
     prisma.favorite.findMany({
       where: { userId: req.user.userId },
       orderBy: { createdAt: "desc" },
@@ -199,6 +199,18 @@ export async function getMyProfile(req: Request, res: Response) {
       orderBy: { lastViewedAt: "desc" },
       take: 30,
       select: { lastViewedAt: true, story: { select: storyListSelect } },
+    }),
+    author ? prisma.follow.findMany({
+      where: { authorId: author.id },
+      orderBy: { createdAt: "desc" },
+      take: 30,
+      select: { user: { select: { id: true, username: true, avatar: true } } },
+    }) : Promise.resolve([]),
+    prisma.follow.findMany({
+      where: { userId: req.user.userId },
+      orderBy: { createdAt: "desc" },
+      take: 30,
+      select: { author: { select: { id: true, name: true, avatar: true, intro: true } } },
     }),
   ]);
   return res.json({
@@ -215,6 +227,8 @@ export async function getMyProfile(req: Request, res: Response) {
     totalViews: stories.reduce((sum, story) => sum + story.views, 0),
     favorites: favorites.map((item) => item.story),
     history: history.map((item) => ({ ...item.story, lastViewedAt: item.lastViewedAt })),
+    followers: followers.map((item) => item.user),
+    following: following.map((item) => item.author),
   });
 }
 
@@ -254,8 +268,13 @@ export async function getStory(req: Request, res: Response) {
         .findUnique({ where: { userId_storyId: { userId: req.user.userId, storyId: story.id } } })
         .then(Boolean)
     : false;
+  const isFollowing = req.user
+    ? await prisma.follow
+        .findUnique({ where: { userId_authorId: { userId: req.user.userId, authorId: story.authorId } } })
+        .then(Boolean)
+    : false;
 
-  return res.json({ story, isFavorited });
+  return res.json({ story, isFavorited, isFollowing, isOwn: req.user?.userId === story.author.userId });
 }
 
 // GET /api/categories
@@ -309,6 +328,9 @@ export async function getAuthorProfile(req: Request, res: Response) {
     },
     stories: author.stories,
     totalViews: author.stories.reduce((sum, story) => sum + story.views, 0),
+    followerCount: await prisma.follow.count({ where: { authorId: author.id } }),
+    isFollowing: req.user ? Boolean(await prisma.follow.findUnique({ where: { userId_authorId: { userId: req.user.userId, authorId: author.id } } })) : false,
+    isOwn: req.user?.userId === author.userId,
   });
 }
 

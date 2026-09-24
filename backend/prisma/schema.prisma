@@ -23,6 +23,7 @@ model Author {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   stories  Story[]
+  followers Follow[]
   user      User?    @relation(fields: [userId], references: [id])
 }
 
@@ -70,7 +71,21 @@ model User {
   viewHistory ViewHistory[]
   comments  Comment[]
   ratings   Rating[]
+  following Follow[]
   author    Author?
+}
+
+// 作者关注
+model Follow {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  authorId  Int
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  author    Author   @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, authorId])
+  @@index([authorId])
 }
 
 // 收藏

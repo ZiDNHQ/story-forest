@@ -145,8 +145,23 @@ const EXTRA_DEMO_STORIES: StorySeed[] = [
 STORIES.push(...EXTRA_DEMO_STORIES);
 
 // 从预抽好的 JSON 读取正文
-function loadContent(slug: string, fallback: string): { content: string; wordCount: number } {
-  const content = STORY_CONTENT[slug] || fallback;
+function buildCodeDemoContent(story: StorySeed): string {
+  if (story.category === "前端开发") {
+    return `${story.title}\n\n这是一个面向入门开发者的前端实践演示。目标是把页面拆成清晰、可复用的组件，并让桌面端和移动端都保持稳定的布局。\n\n## 一、先拆分页面结构\n\n可以先把页面分成导航栏、内容区和卡片列表三个区域。每个区域只负责自己的展示和交互，后续修改颜色或数据来源时不会牵一发动全身。\n\n## 二、用数据驱动组件\n\n\`\`\`tsx\n+type Project = { title: string; description: string; url: string };\n+\n+const projects: Project[] = [\n+  { title: "作品集首页", description: "展示个人项目", url: "/projects/portfolio" },\n+  { title: "阅读清单", description: "记录正在阅读的内容", url: "/projects/reading" },\n+];\n+\n+export function ProjectList() {\n+  return (\n+    <div className="grid gap-4 md:grid-cols-2">\n+      {projects.map((project) => (\n+        <a key={project.url} href={project.url} className="project-card">\n+          <h3>{project.title}</h3>\n+          <p>{project.description}</p>\n+        </a>\n+      ))}\n+    </div>\n+  );\n+}\n+\`\`\`\n\n## 三、处理响应式细节\n\n卡片网格使用移动端单列、桌面端双列的断点策略，图片固定宽高比，文字过长时使用截断，避免内容变化导致页面跳动。交互状态要同时覆盖加载、空数据和请求失败三种情况。\n\n## 实践总结\n\n先确定组件边界，再补充视觉细节；先让数据流可测试，再添加动画。这样即使后续替换接口或增加筛选条件，也能保持页面结构稳定。`;
+  }
+  if (story.category === "后端开发") {
+    return `${story.title}\n\n这篇演示记录一个后端功能从需求到上线的完整思路，重点关注接口边界、错误处理和可观测性。\n\n## 一、明确接口契约\n\n先约定请求参数、成功响应和错误响应。接口不应该把数据库异常直接暴露给客户端，而是转换成稳定、可理解的业务错误。\n\n\`\`\`ts\n+router.get("/tasks/:id", authRequired, async (req, res) => {\n+  const task = await taskService.findById(Number(req.params.id));\n+  if (!task) return res.status(404).json({ error: "任务不存在" });\n+  return res.json({ task });\n+});\n+\`\`\`\n\n## 二、避免慢查询拖垮请求\n\n先用日志记录请求耗时，再查看数据库执行计划。经常用于过滤和排序的字段应建立索引，但索引不是越多越好，因为写入也会产生维护成本。\n\n## 三、让失败可以恢复\n\n外部服务调用需要设置超时和有限重试，任务型操作应使用幂等键，避免客户端重复提交造成重复数据。生产环境还应记录 request id，方便从日志定位完整链路。\n\n## 实践总结\n\n可靠后端的核心不是代码量，而是清晰的边界、可预期的失败方式和能被追踪的运行状态。`;
+  }
+  if (story.category === "实用软件") {
+    return `${story.title}\n\n这是一份可直接照着执行的效率工具实践记录，适合把重复、容易出错的工作整理成固定流程。\n\n## 一、先找到重复动作\n\n把一周内反复出现的任务列出来，例如批量改名、整理下载目录、生成日报和备份重要文件。优先自动化频率高、规则明确且容易验证的任务。\n\n## 二、用脚本替代手工操作\n\n\`\`\`powershell\n+Get-ChildItem .\\downloads -File |\n+  Where-Object { $_.Length -gt 10MB } |\n+  Sort-Object Length -Descending |\n+  Select-Object -First 20 Name, Length\n+\`\`\`\n\n脚本执行前先用只读模式预览结果，确认文件范围后再进行移动或删除。涉及重要资料时保留日志，并设置可恢复的备份。\n\n## 三、建立自己的工具清单\n\n为每个工具记录适用场景、输入输出和注意事项，避免只收藏链接却在真正需要时找不到。\n\n## 实践总结\n\n效率提升来自稳定的小流程，而不是一次性追逐复杂工具。先解决一个具体问题，再逐步扩展自动化范围。`;
+  }
+  return `${story.title}\n\n这是一个开源项目分享演示，重点说明如何让项目更容易被理解、运行和参与。\n\n## 项目目标\n\n先用一句话说明项目解决的问题，再列出核心功能、技术栈和当前限制。README 应该让第一次看到项目的人在几分钟内完成安装并运行示例。\n\n## 快速开始\n\n\`\`\`bash\n+git clone https://example.com/story-forest-demo.git\n+cd story-forest-demo\n+npm install\n+npm run dev\n+\`\`\`\n\n## 如何参与\n\n小问题可以先提交 issue，涉及行为变化的改动建议先讨论方案。提交 pull request 时说明修改原因、测试方式和可能影响，保持一个提交只解决一类问题。\n\n## 开源维护清单\n\n定期更新依赖、补充变更记录、检查示例是否还能运行，并对新贡献者保持清晰友好的反馈。\n\n## 项目总结\n\n开源不只是把代码放出来，更是把背景、决策和协作方式一起公开，让别人能够接着把项目变得更好。`;
+}
+
+function loadContent(story: StorySeed): { content: string; wordCount: number } {
+  const content = STORY_CONTENT[story.slug] || (story.category === "前端开发" || story.category === "后端开发" || story.category === "实用软件" || story.category === "开源项目"
+    ? buildCodeDemoContent(story)
+    : story.summary);
   return { content, wordCount: content.replace(/\s+/g, "").length };
 }
 
@@ -154,6 +169,7 @@ async function main() {
   console.log("🌱 开始 seed...");
 
   // 清空（开发期方便重置）
+  await prisma.follow.deleteMany();
   await prisma.comment.deleteMany();
   await prisma.rating.deleteMany();
   await prisma.favorite.deleteMany();
@@ -184,7 +200,7 @@ async function main() {
   }
 
   for (const s of STORIES) {
-    const { content, wordCount } = loadContent(s.slug, s.summary);
+    const { content, wordCount } = loadContent(s);
     const story = await prisma.story.create({
       data: {
         slug: s.slug,
