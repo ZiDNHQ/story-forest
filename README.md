@@ -175,7 +175,6 @@ story-forest/
 ## 四、运行环境
 
 建议环境：
-
 - Node.js 18 或更高版本
 - npm
 - Docker Desktop
@@ -190,6 +189,9 @@ story-forest/
 | PostgreSQL | `localhost:5432` | 数据库 |
 
 ## 五、安装与启动
+安装 Node.js
+```winget install OpenJS.NodeJS.LTS
+```
 
 ### 1. 安装依赖
 
