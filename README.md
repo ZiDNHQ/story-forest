@@ -190,8 +190,28 @@ story-forest/
 
 ## 五、安装与启动
 安装 Node.js
-```winget install OpenJS.NodeJS.LTS
 ```
+winget install OpenJS.NodeJS.LTS
+```
+
+1. 装 WSL2（Docker Desktop 的底座，必须先有）
+以管理员身份打开 PowerShell（开始菜单搜 PowerShell → 右键 → 以管理员身份运行）：
+
+powershell
+
+wsl --install
+wsl --update
+装完会提示重启电脑，重启后继续。验证版本（要 ≥ 2.1.5）：
+
+powershell
+
+wsl --version
+2. 装 Docker Desktop
+winget 一条命令
+powershell
+
+winget install Docker.DockerDesktop
+
 
 ### 1. 安装依赖
 
