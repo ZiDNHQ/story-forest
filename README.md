@@ -228,6 +228,23 @@ docker run hello-world
 ```
 能打印出 Hello from Docker! 就说明装好了。
 
+
+国内访问 Docker Hub 慢或被墙导致的，镜像拉不下来。解决办法是给 Docker Desktop 配镜像加速器：
+
+打开 Docker Desktop → 右上角设置（齿轮）→ Docker Engine
+在 JSON 配置里加上 registry-mirrors：
+```
+json{
+  "registry-mirrors": [
+    "https://docker.m.daocloud.io"
+  ]
+}
+```
+
+点 Apply & Restart，重启后再跑一次 docker run hello-world
+
+
+
 常见的问题
 
 wsl --install 报错 / Docker 起不来：多半是 BIOS  virtualization 没开。进 BIOS（开机按 F2/Del）把 Intel Virtualization Technology 或 SVM Mode 设为 Enabled。
