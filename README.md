@@ -189,6 +189,13 @@ story-forest/
 | PostgreSQL | `localhost:5432` | 数据库 |
 
 ## 五、安装与启动
+关于背景动态
+git不能上传过大
+新建目录 frontend/public/videos/
+把视频文件放进去，重命名为 bg.mp4（名字必须一致，否则代码找不到）
+如果视频不是 mp4，比如是 webm，要么转成 mp4
+
+
 安装 Node.js
 ```
 winget install OpenJS.NodeJS.LTS
