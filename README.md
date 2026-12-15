@@ -206,7 +206,6 @@ wsl --version
 ```
 2. 装 Docker Desktop
 方式一：winget 一条命令（推荐）
-winget 一条命令
 ```
 winget install Docker.DockerDesktop
 ```
