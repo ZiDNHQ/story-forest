@@ -228,6 +228,11 @@ docker run hello-world
 ```
 能打印出 Hello from Docker! 就说明装好了。
 
+常见的问题
+
+wsl --install 报错 / Docker 起不来：多半是 BIOS  virtualization 没开。进 BIOS（开机按 F2/Del）把 Intel Virtualization Technology 或 SVM Mode 设为 Enabled。
+docker 命令识别不了：装完 Docker Desktop 要重开 PowerShell 才会把命令加进 PATH；还不行就确认 Docker Desktop 已经启动并且引擎是 running 状态
+
 ### 1. 安装依赖
 
 在项目根目录执行：
