@@ -196,22 +196,38 @@ winget install OpenJS.NodeJS.LTS
 
 1. 装 WSL2（Docker Desktop 的底座，必须先有）
 以管理员身份打开 PowerShell（开始菜单搜 PowerShell → 右键 → 以管理员身份运行）：
-
-powershell
-
+```
 wsl --install
 wsl --update
+```
 装完会提示重启电脑，重启后继续。验证版本（要 ≥ 2.1.5）：
-
-powershell
-
+```
 wsl --version
+```
 2. 装 Docker Desktop
+方式一：winget 一条命令（推荐）
 winget 一条命令
-powershell
-
+```
 winget install Docker.DockerDesktop
+```
 
+方式二：官网下载安装包
+
+去 https://www.docker.com/products/docker-desktop/ 下载 Docker Desktop Installer.exe，双击运行。安装向导里勾选 Use WSL 2 instead of Hyper-V，一路 Next。
+
+安装模式选 per-user（当前用户）​ 即可，不需要管理员权限，装在你用户目录下。
+
+
+3. 启动并验证
+
+Docker Desktop 装完不会自动启动。从开始菜单搜 Docker 打开它，首次启动会让你接受服务条款（个人/小企业免费，点 Accept）。
+
+等右下角鲸鱼图标变绿（引擎 running），再开一个 PowerShell 验证：
+```
+docker --version
+docker run hello-world
+```
+能打印出 Hello from Docker! 就说明装好了。
 
 ### 1. 安装依赖
 
