@@ -6,7 +6,7 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "mysql"
   url      = env("DATABASE_URL")
 }
 
@@ -15,9 +15,9 @@ model Author {
   id        Int      @id @default(autoincrement())
   userId    Int?     @unique
   name      String   @unique
-  avatar    String?
+  avatar    String?  @db.LongText
   genre     String?  // 擅长类型
-  intro     String?  // 简介
+  intro     String?  @db.Text // 简介
   rating    Float    @default(0)
   works     Int      @default(0)
   createdAt DateTime @default(now())
@@ -32,12 +32,12 @@ model Story {
   id          Int       @id @default(autoincrement())
   slug        String    @unique // 用于 URL：story-1, story-2 ...
   title       String
-  summary     String    // 简介
-  coverImage  String    // 封面图路径
+  summary     String    @db.Text // 简介
+  coverImage  String    @db.LongText // 封面图路径
   category    String    // 主分类：科幻/悬疑/言情/历史/冒险
-  tags        String[] // 标签数组
+  tags        Json // 标签数组（JSON 数组）
   wordCount   Int       @default(0)
-  content     String    // 正文（多段用 \n\n 分隔）
+  content     String    @db.LongText // 正文（多段用 \n\n 分隔）
   views       Int       @default(0)
   rating      Float     @default(0)
   ratingCount Int       @default(0)
@@ -62,8 +62,8 @@ model User {
   username  String     @unique
   email     String     @unique
   password  String     // bcrypt 哈希
-  avatar    String?
-  bio       String?
+  avatar    String?    @db.LongText
+  bio       String?    @db.Text
   role      String     @default("user") // user | admin
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
@@ -118,7 +118,7 @@ model Comment {
   id        Int      @id @default(autoincrement())
   userId    Int
   storyId   Int
-  content   String
+  content   String   @db.Text
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   story     Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
@@ -141,7 +141,7 @@ model Rating {
 model Announcement {
   id        Int      @id @default(autoincrement())
   title     String
-  content   String
+  content   String   @db.Text
   published Boolean  @default(true)
   publishAt DateTime?
   createdAt DateTime @default(now())

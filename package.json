@@ -2,7 +2,7 @@
   "name": "story-forest",
   "version": "1.0.0",
   "private": true,
-  "description": "故事森林全栈网站（React + Vite + Node + Express + Prisma + PostgreSQL）",
+  "description": "故事森林全栈网站（React + Vite + Node + Express + Prisma + MySQL）",
   "scripts": {
     "install:all": "npm install --prefix backend && npm install --prefix frontend",
     "dev:backend": "npm run dev --prefix backend",

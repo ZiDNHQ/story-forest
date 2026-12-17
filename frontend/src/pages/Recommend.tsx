@@ -29,7 +29,7 @@ export default function Recommend() {
     <div className="container mx-auto px-4 py-8">
       <h1 className="text-3xl font-bold text-primary mb-2">编辑推荐</h1>
       <p className="text-neutral-500 mb-8">精选优质故事，按热度与评分排序</p>
-      <section className="mb-10 rounded-2xl bg-[#163330] p-5 md:p-6 text-white shadow-card">
+      <section className="ranking-panel mb-10 rounded-2xl bg-[#163330] p-5 md:p-6 text-white shadow-card">
         <div className="flex items-center justify-between mb-5">
           <div>
             <h2 className="text-xl md:text-2xl font-bold">阅读排行榜</h2>
@@ -42,7 +42,7 @@ export default function Recommend() {
             <button
               key={category}
               onClick={() => setRankingCategory(category)}
-              className={`shrink-0 rounded-full px-4 py-1.5 text-sm transition ${rankingCategory === category ? "bg-amber-400 text-[#263b35] font-semibold" : "bg-white/10 text-white/75 hover:bg-white/20"}`}
+              className={`ranking-tab shrink-0 rounded-full px-4 py-1.5 text-sm transition ${rankingCategory === category ? "ranking-tab-active bg-amber-400 text-[#263b35] font-semibold" : "bg-white/10 text-white/75 hover:bg-white/20"}`}
             >
               {category}
             </button>
@@ -52,8 +52,8 @@ export default function Recommend() {
           {rankingLoading
             ? Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-16 rounded-xl bg-white/10 animate-pulse" />)
             : ranking.map((story, index) => (
-                <Link key={story.id} to={`/story/${story.slug}`} className="flex items-center gap-4 rounded-xl bg-white/10 p-3 hover:bg-white/20 transition">
-                  <span className={`w-9 h-9 shrink-0 rounded-full flex items-center justify-center font-bold ${index < 3 ? "bg-amber-400 text-[#263b35]" : "bg-white/15 text-white/75"}`}>{index + 1}</span>
+                <Link key={story.id} to={`/story/${story.slug}`} className="ranking-row flex items-center gap-4 rounded-xl bg-white/10 p-3 hover:bg-white/20 transition">
+                  <span className={`ranking-badge w-9 h-9 shrink-0 rounded-full flex items-center justify-center font-bold ${index < 3 ? "ranking-badge-top bg-amber-400 text-[#263b35]" : "bg-white/15 text-white/75"}`}>{index + 1}</span>
                   <img src={story.coverImage} alt="" className="w-14 h-10 shrink-0 rounded object-cover" />
                   <div className="min-w-0">
                     <div className="font-semibold truncate">{story.title}</div>

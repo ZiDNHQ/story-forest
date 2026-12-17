@@ -46,7 +46,7 @@ export default function NovelHub() {
           <div className="max-w-3xl">
             <div className="text-sm tracking-[0.22em] text-amber-200 mb-4">NOVEL WORLD</div>
             <h1 className="text-4xl md:text-5xl font-bold">小说专区</h1>
-            <p className="mt-4 text-white/75 text-lg leading-8">只收录小说作品，在科幻、悬疑、言情、历史与冒险中，找到属于你的下一段故事。</p>
+            <p className="mt-4 text-white/75 text-lg leading-8">找到属于你的下一段故事。</p>
             <Link to="/publish?category=科幻" className="mt-7 inline-flex rounded-full bg-amber-400 px-6 py-3 font-semibold text-[#263b35] hover:bg-amber-300 transition">发布小说</Link>
           </div>
         </div>
@@ -61,7 +61,7 @@ export default function NovelHub() {
           ))}
         </div>
 
-        <section className="mb-10 rounded-2xl bg-[#263b35] p-5 md:p-6 text-white shadow-card">
+        <section className="ranking-panel mb-10 rounded-2xl bg-[#263b35] p-5 md:p-6 text-white shadow-card">
           <div className="flex items-center justify-between mb-5">
             <div>
               <h2 className="text-xl md:text-2xl font-bold">小说阅读排行榜</h2>
@@ -73,8 +73,8 @@ export default function NovelHub() {
             {rankingLoading
               ? Array.from({ length: 5 }).map((_, index) => <div key={index} className="h-16 rounded-xl bg-white/10 animate-pulse" />)
               : ranking.map((story, index) => (
-                  <Link key={story.id} to={`/story/${story.slug}`} className="flex items-center gap-4 rounded-xl bg-white/10 p-3 hover:bg-white/20 transition">
-                    <span className={`w-9 h-9 shrink-0 rounded-full flex items-center justify-center font-bold ${index < 3 ? "bg-amber-400 text-[#263b35]" : "bg-white/15 text-white/75"}`}>{index + 1}</span>
+                  <Link key={story.id} to={`/story/${story.slug}`} className="ranking-row flex items-center gap-4 rounded-xl bg-white/10 p-3 hover:bg-white/20 transition">
+                    <span className={`ranking-badge w-9 h-9 shrink-0 rounded-full flex items-center justify-center font-bold ${index < 3 ? "ranking-badge-top bg-amber-400 text-[#263b35]" : "bg-white/15 text-white/75"}`}>{index + 1}</span>
                     <img src={story.coverImage} alt="" className="w-14 h-10 shrink-0 rounded object-cover" />
                     <div className="min-w-0">
                       <div className="font-semibold truncate">{story.title}</div>

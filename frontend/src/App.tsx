@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
+import { flushSync } from "react-dom";
 import { Navigate, Routes, Route } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
@@ -18,7 +19,9 @@ import ProfileLibrary from "./pages/ProfileLibrary";
 import ProfileSocial from "./pages/ProfileSocial";
 import { useAuth } from "./services/auth";
 
-const THEME_RIPPLE_DURATION = 600;
+type ViewTransitionDocument = Document & {
+  startViewTransition?: (update: () => void) => { finished: Promise<void> };
+};
 
 function AdminRoute() {
   const { user, loading } = useAuth();
@@ -28,79 +31,62 @@ function AdminRoute() {
 
 export default function App() {
   const [nightMode, setNightMode] = useState(() => localStorage.getItem("story-forest-theme") === "night");
-  const [themeRipple, setThemeRipple] = useState<{ x: number; y: number; radius: number; expanded: boolean } | null>(null);
-  const rippleTimer = useRef<number | null>(null);
 
   useEffect(() => {
     document.documentElement.dataset.theme = nightMode ? "night" : "day";
     localStorage.setItem("story-forest-theme", nightMode ? "night" : "day");
   }, [nightMode]);
 
-  useEffect(() => {
-    document.documentElement.classList.toggle("theme-ripple-active", themeRipple !== null);
-    document.documentElement.classList.toggle("theme-ripple-to-night", themeRipple !== null && !nightMode);
-    document.documentElement.classList.toggle("theme-ripple-to-day", themeRipple !== null && nightMode);
-    return () => document.documentElement.classList.remove("theme-ripple-active");
-  }, [nightMode, themeRipple]);
-
-  useEffect(() => () => {
-    if (rippleTimer.current !== null) window.clearTimeout(rippleTimer.current);
-  }, []);
-
   function toggleTheme(event: MouseEvent<HTMLButtonElement>) {
+    const nextNight = !nightMode;
+    const root = document.documentElement;
+    const applyTheme = () => {
+      root.dataset.theme = nextNight ? "night" : "day";
+      localStorage.setItem("story-forest-theme", nextNight ? "night" : "day");
+      setNightMode(nextNight);
+    };
+
+    const startViewTransition = (document as ViewTransitionDocument).startViewTransition;
+    if (!startViewTransition) {
+      applyTheme();
+      return;
+    }
+
     const { clientX: x, clientY: y } = event;
     const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
-    const revealingNight = !nightMode;
+    root.style.setProperty("--theme-ripple-x", `${x}px`);
+    root.style.setProperty("--theme-ripple-y", `${y}px`);
+    root.style.setProperty("--theme-ripple-radius", `${radius}px`);
 
-    if (!revealingNight) setNightMode(false);
-    setThemeRipple({ x, y, radius, expanded: !revealingNight });
-
-    window.requestAnimationFrame(() => {
-      setThemeRipple((current) => current ? { ...current, expanded: revealingNight } : current);
+    // 用视图过渡快照做圆形揭示：新主题在圆内展开，圆外保持旧主题，避免文字颜色与背景错位导致“字体消失”
+    startViewTransition.call(document, () => {
+      flushSync(applyTheme);
     });
-
-    if (rippleTimer.current !== null) window.clearTimeout(rippleTimer.current);
-    rippleTimer.current = window.setTimeout(() => {
-      setNightMode(revealingNight);
-      setThemeRipple(null);
-    }, THEME_RIPPLE_DURATION);
   }
 
   return (
     <div className="min-h-screen flex flex-col relative">
-      {themeRipple && (
-        <div
-          aria-hidden="true"
-          className="theme-ripple"
-          style={{
-            clipPath: `circle(${themeRipple.expanded ? themeRipple.radius : 0}px at ${themeRipple.x}px ${themeRipple.y}px)`,
-          } satisfies CSSProperties}
-        />
-      )}
-
-      <div className="relative z-[2] flex flex-col min-h-screen">
-        <Navbar nightMode={nightMode} onToggleTheme={toggleTheme} />
-        <main className="flex-1">
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/story/:slug" element={<StoryDetail />} />
-            <Route path="/tag" element={<TagResults />} />
-            <Route path="/recommend" element={<Recommend />} />
-            <Route path="/novels" element={<NovelHub />} />
-            <Route path="/publish" element={<Publish />} />
-            <Route path="/profile" element={<Profile />} />
-            <Route path="/profile/:mode" element={<ProfileSocial />} />
-            <Route path="/favorites" element={<ProfileLibrary mode="favorites" />} />
-            <Route path="/history" element={<ProfileLibrary mode="history" />} />
-            <Route path="/author/:id" element={<AuthorProfile />} />
-            <Route path="/admin" element={<AdminRoute />} />
-            <Route path="/code" element={<CodeHub />} />
-            <Route path="/life" element={<TopicHub topic="life" />} />
-            <Route path="/notes" element={<TopicHub topic="notes" />} />
-          </Routes>
-        </main>
-        <Footer />
-      </div>
+      <Navbar nightMode={nightMode} onToggleTheme={toggleTheme} />
+      <main className="flex-1">
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/story/:slug" element={<StoryDetail />} />
+          <Route path="/tag" element={<TagResults />} />
+          <Route path="/recommend" element={<Recommend />} />
+          <Route path="/novels" element={<NovelHub />} />
+          <Route path="/publish" element={<Publish />} />
+          <Route path="/profile" element={<Profile />} />
+          <Route path="/profile/:mode" element={<ProfileSocial />} />
+          <Route path="/favorites" element={<ProfileLibrary mode="favorites" />} />
+          <Route path="/history" element={<ProfileLibrary mode="history" />} />
+          <Route path="/author/:id" element={<AuthorProfile />} />
+          <Route path="/admin" element={<AdminRoute />} />
+          <Route path="/code" element={<CodeHub />} />
+          <Route path="/life" element={<TopicHub topic="life" />} />
+          <Route path="/notes" element={<TopicHub topic="notes" />} />
+        </Routes>
+      </main>
+      <Footer />
 
       <MusicPlayer />
     </div>

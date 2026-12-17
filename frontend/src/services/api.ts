@@ -112,7 +112,7 @@ export const Stories = {
   remove: (slug: string) => api.delete<{ ok: boolean }>(`/stories/${slug}`).then((r) => r.data),
   get: (slug: string) =>
     api
-      .get<{ story: StoryDetail; isFavorited: boolean; isFollowing: boolean; isOwn: boolean }>(`/stories/${slug}`)
+      .get<{ story: StoryDetail; isFavorited: boolean; isFollowing: boolean; isOwn: boolean; prevStory: { slug: string; title: string } | null; nextStory: { slug: string; title: string } | null }>(`/stories/${slug}`)
       .then((r) => r.data),
   categories: () =>
     api.get<{ categories: { name: string; count: number }[] }>("/categories").then((r) => r.data),

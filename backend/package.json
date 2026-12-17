@@ -1,7 +1,7 @@
 {
   "name": "story-forest-backend",
   "version": "1.0.0",
-  "description": "故事森林后端 API（Express + Prisma + PostgreSQL）",
+  "description": "故事森林后端 API（Express + Prisma + MySQL）",
   "main": "dist/server.js",
   "scripts": {
     "dev": "tsx watch src/server.ts",

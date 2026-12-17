@@ -1,17 +1,20 @@
-# PostgreSQL 用于本地开发，生产请改用托管数据库或调整本配置
+# MySQL 8 用于本地开发，可用 SQLyog 等 MySQL 客户端直接查看数据
 services:
   db:
-    image: postgres:16-alpine
+    image: mysql:8.4
     container_name: story-forest-db
     restart: unless-stopped
     environment:
-      POSTGRES_USER: storyforest
-      POSTGRES_PASSWORD: storyforest
-      POSTGRES_DB: storyforest
+      MYSQL_ROOT_PASSWORD: storyforest
+      MYSQL_ROOT_HOST: "%"
+      MYSQL_DATABASE: storyforest
+      MYSQL_USER: storyforest
+      MYSQL_PASSWORD: storyforest
     ports:
-      - "5432:5432"
+      - "3306:3306"
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
     volumes:
-      - story-forest-pgdata:/var/lib/postgresql/data
+      - story-forest-mysqldata:/var/lib/mysql
 
 volumes:
-  story-forest-pgdata:
+  story-forest-mysqldata:

@@ -2,7 +2,7 @@
 
 故事森林是一个以“故事分享”为核心的全栈内容社区。项目同时支持小说阅读、代码交流、生活记录和随心随笔，用户可以注册登录、发布内容、收藏、评论、评分、上传头像，并通过作者主页和标签筛选继续探索内容。
 
-项目由 React 前端、Express 后端、Prisma ORM 和 PostgreSQL 数据库组成。前后端分离运行，前端通过 Vite 代理访问 `/api` 接口。
+项目由 React 前端、Express 后端、Prisma ORM 和 MySQL 数据库组成。前后端分离运行，前端通过 Vite 代理访问 `/api` 接口。
 
 本文档以当前源码为准。前端页面、后端接口和管理员能力均保留在项目中，并通过 React Router 统一注册。
 
@@ -81,8 +81,8 @@
 
 - 首页背景视频从视口顶部开始铺满，透明导航栏悬浮在视频上方，不额外预留顶部空白。
 - 首页导航未滚动时保持透明，滚动后切换为深色半透明背景并增强文字对比度。
-- 昼夜切换使用从点击位置开始的纯色圆形 `clip-path` 涟漪动画，动画时长约 0.6 秒。
-- 亮转暗时圆形向外扩散，暗转亮时从全屏收缩回点击位置；遮罩设置 `pointer-events: none`，不会阻挡按钮。
+- 昼夜切换使用浏览器 View Transitions API 快照动画：新旧主题分别生成快照，新主题快照以点击位置为圆心通过 `clip-path` 圆形向外揭示，动画时长约 0.6 秒。
+- 过渡期间圆内显示新主题、圆外保留旧主题，文字颜色与背景始终匹配，不会出现文字消失或对比度错位；不支持 View Transitions 的浏览器会直接切换主题。
 - 主题选择保存在 `localStorage` 的 `story-forest-theme` 中，夜间模式使用黑灰色分层。
 
 ### 后端
@@ -91,7 +91,7 @@
 - Express 4
 - TypeScript
 - Prisma 5
-- PostgreSQL 16
+- MySQL 8.4（Docker 容器运行）
 - JWT
 - bcryptjs
 - Zod
@@ -166,7 +166,7 @@ story-forest/
 │   ├── tailwind.config.js
 │   ├── package.json
 │   └── tsconfig.json
-├── docker-compose.yml                # PostgreSQL 16
+├── docker-compose.yml                # MySQL 8.4
 ├── deploy/                           # Nginx、WAF 和对象存储生产基线
 ├── package.json                      # 根目录脚本
 └── README.md
@@ -178,7 +178,8 @@ story-forest/
 - Node.js 18 或更高版本
 - npm
 - Docker Desktop
-- PostgreSQL 16（使用 Docker 时无需单独安装）
+- MySQL 8.4（使用 Docker 时无需单独安装）
+- SQLyog Community - 64 bit（可选，用于图形化查看和编辑数据库）
 
 端口约定：
 
@@ -186,7 +187,17 @@ story-forest/
 | --- | --- | --- |
 | 前端 | `http://localhost:5173` | Vite 开发服务器 |
 | 后端 | `http://localhost:4000` | Express API |
-| PostgreSQL | `localhost:5432` | 数据库 |
+| MySQL | `localhost:3306` | 数据库 |
+
+SQLyog 连接信息：
+
+| 项目 | 填写内容 |
+| --- | --- |
+| Host Address | `127.0.0.1` |
+| Port | `3306` |
+| User Name | `root` |
+| Password | `storyforest` |
+| Database | `storyforest` |
 
 ## 五、安装与启动
 关于背景动态
@@ -281,7 +292,7 @@ npm install
 npm run db:up
 ```
 
-该命令会启动 `story-forest-db` 容器，映射本机 `5432` 端口。
+该命令会启动 `story-forest-db` 容器（MySQL 8.4），映射本机 `3306` 端口。
 
 ### 3. 配置后端环境变量
 
@@ -294,7 +305,7 @@ Copy-Item backend/.env.example backend/.env
 后端默认配置：
 
 ```env
-DATABASE_URL="postgresql://storyforest:storyforest@localhost:5432/storyforest?schema=public"
+DATABASE_URL="mysql://root:storyforest@localhost:3306/storyforest"
 JWT_SECRET="change-me-to-a-random-secret-in-production"
 JWT_EXPIRES_IN="7d"
 PORT=4000
@@ -361,15 +372,48 @@ http://localhost:5173
 
 前端 `vite.config.ts` 会把 `/api` 代理到 `http://localhost:4000`。如果出现 `EADDRINUSE`，说明目标端口已经被其他进程占用，不要重复启动同一个后端实例。
 
+### 7. 使用 SQLyog 查看数据库
+
+1. 打开 **SQLyog Community - 64 bit**。
+2. 点击左上角 **New…** 新建连接，填写：
+   - **Name**：任意，例如 `story-forest`
+   - **MySQL Host Address**：`127.0.0.1`
+   - **User Name**：`root`
+   - **Password**：`storyforest`
+   - **Port**：`3306`
+   - **Database(s)**：`storyforest`
+3. 点击 **Connect** 连接。
+4. 在左侧展开 `storyforest` → **Tables**，可看到以下数据表：
+
+   | 表名 | 说明 |
+   | --- | --- |
+   | `Story` | 故事（`content` 是正文，`tags` 是 JSON 数组） |
+   | `Author` | 作者 |
+   | `User` | 用户 |
+   | `Comment` | 评论 |
+   | `Favorite` | 收藏 |
+   | `Rating` | 评分 |
+   | `ViewHistory` | 浏览历史 |
+   | `Follow` | 作者关注 |
+   | `Announcement` | 公告 |
+
+5. 右键表 → **Open Table** 可直接浏览和编辑数据；或按 **F8** 打开 SQL 窗口执行查询，例如：
+
+   ```sql
+   SELECT id, slug, title, category, views FROM Story ORDER BY views DESC;
+   ```
+
+6. 编辑数据后保存，刷新页面即可看到变化。
+
 ## 六、根目录脚本
 
 | 命令 | 作用 |
 | --- | --- |
 | `npm run install:all` | 安装前后端依赖 |
-| `npm run db:up` | 启动 PostgreSQL Docker 容器 |
+| `npm run db:up` | 启动 MySQL Docker 容器 |
 | `npm run db:migrate` | 执行 Prisma 开发迁移 |
 | `npm run db:seed` | 写入演示数据 |
-| `npm run db:backup` | 创建数据库备份 |
+| `npm run db:backup` | 创建数据库备份（早期 PostgreSQL 脚本，MySQL 下请使用 `mysqldump` 或 SQLyog 导出） |
 | `npm run dev:backend` | 从根目录启动后端开发服务 |
 | `npm run dev:frontend` | 从根目录启动前端开发服务 |
 
@@ -384,10 +428,10 @@ http://localhost:5173
 | `npm run prisma:migrate` | 创建开发迁移 |
 | `npm run prisma:deploy` | 部署已有迁移 |
 | `npm run seed` | 执行种子脚本 |
-| `npm run db:backup` | 创建 custom 格式数据库备份 |
-| `npm run db:restore:verify` | 在指定数据库恢复并校验备份 |
-| `npm run db:restore:drill` | 使用 `ISOLATED_DATABASE_URL` 执行隔离库恢复演练 |
-| `npm run ops:production-drill` | 验证健康检查、对象存储、隔离恢复和告警 webhook |
+| `npm run db:backup` | 创建 custom 格式数据库备份（PostgreSQL 脚本，MySQL 下未适配） |
+| `npm run db:restore:verify` | 在指定数据库恢复并校验备份（PostgreSQL 脚本，MySQL 下未适配） |
+| `npm run db:restore:drill` | 使用 `ISOLATED_DATABASE_URL` 执行隔离库恢复演练（PostgreSQL 脚本，MySQL 下未适配） |
+| `npm run ops:production-drill` | 验证健康检查、对象存储、隔离恢复和告警 webhook（恢复步骤仍依赖 PostgreSQL 工具） |
 
 前端脚本：
 
@@ -501,7 +545,7 @@ http://localhost:5173
 
 ### Story
 
-核心内容模型，保存标题、摘要、正文、封面、分类、标签、字数、浏览量、评分、发布状态、精选状态和作者关系。
+核心内容模型，保存标题、摘要、正文、封面、分类、标签、字数、浏览量、评分、发布状态、精选状态和作者关系。标签 `tags` 在 MySQL 中以 JSON 数组存储，正文和封面等长文本字段使用 `LONGTEXT`。
 
 ### Favorite
 
@@ -661,7 +705,7 @@ AWS_ACCESS_KEY_ID="..."
 AWS_SECRET_ACCESS_KEY="..."
 ```
 
-未配置对象存储时，开发环境头像上传会回退为数据库 Data URL，以保持本地开发可用。生产环境必须配置对象存储后再上传头像、封面和视频，避免把大文件写入 PostgreSQL。
+未配置对象存储时，开发环境头像上传会回退为数据库 Data URL，以保持本地开发可用。生产环境必须配置对象存储后再上传头像、封面和视频，避免把大文件写入数据库。
 
 ## 十七、安全配置
 
@@ -701,24 +745,17 @@ LOGIN_RATE_LIMIT_MAX="10"
 - 生产环境连接本机数据库时拒绝执行
 - 只有显式设置 `ALLOW_DESTRUCTIVE_DB_COMMANDS=true` 才允许例外操作
 
-数据库备份需要本机安装 PostgreSQL 的 `pg_dump`。脚本默认生成 custom 格式 `.dump` 文件，并可通过 `BACKUP_REMOTE_URI` 使用 AWS CLI 或 rclone 复制到异地存储：
+> 说明：`backend/scripts/backup-db.ps1`、`restore-db-verify.ps1`、`production-drill.ps1` 是早期基于 PostgreSQL 工具（`pg_dump` / `pg_restore` / `psql`）的运维脚本，当前数据库已切换为 MySQL，这些脚本尚未适配，不能直接用于 MySQL 数据库。
+
+MySQL 本地备份可直接使用容器内的 `mysqldump`：
 
 ```powershell
-npm run db:backup
+docker exec story-forest-db mysqldump -uroot -pstoryforest storyforest > story-forest-backup.sql
 ```
 
-备份文件默认写入 `backend/backups/`，文件名包含时间戳。生产环境应配置定时任务、异地复制和 `BACKUP_ALERT_WEBHOOK` 失败告警，不要只依赖本地备份文件。
+也可以在 SQLyog 中右键数据库 → **Backup Database As SQL Dump…** 导出备份。生产环境应配置定时任务、异地复制和失败告警，不要只依赖本地备份文件。
 
-可以在隔离数据库执行恢复演练。该脚本要求显式设置 `CONFIRM_RESTORE=YES`，并在恢复后查询故事数量：
-
-```powershell
-$env:CONFIRM_RESTORE="YES"
-npm run db:restore:verify --prefix backend -- -BackupFile .\backups\story-forest-20260922-120000.dump -DatabaseUrl $env:ISOLATED_DATABASE_URL
-# 或直接执行定向隔离库演练
-npm run db:restore:drill --prefix backend -- -BackupFile .\backups\story-forest-20260922-120000.dump
-```
-
-不要把恢复脚本指向生产数据库；恢复演练应记录备份时间点、恢复耗时、校验结果和回滚方式。
+恢复演练应使用隔离的 MySQL 数据库，不要在包含真实数据的库上直接覆盖恢复。
 
 ## 十九、Playwright 端到端测试
 
@@ -763,7 +800,7 @@ npm run test:e2e
 
 ```powershell
 $env:DRILL_API_BASE_URL="https://staging.example.com"
-$env:ISOLATED_DATABASE_URL="postgresql://.../storyforest_drill"
+$env:ISOLATED_DATABASE_URL="mysql://root:storyforest@localhost:3306/storyforest_drill"
 $env:DRILL_BACKUP_FILE=".\backups\story-forest-latest.dump"
 $env:DRILL_AUTH_TOKEN="<staging-admin-token>"
 $env:BACKUP_ALERT_WEBHOOK="https://alerts.example.com/hooks/story-forest"
@@ -771,6 +808,8 @@ npm run ops:production-drill --prefix backend
 ```
 
 演练会记录 API 健康检查、对象存储上传、隔离库恢复和告警 webhook 的通过/失败状态与耗时。未设置令牌或 webhook 时对应检查会标记为跳过；生产发布前应要求这些检查全部通过。
+
+> 注意：生产演练脚本中的隔离库恢复步骤仍调用 PostgreSQL 的 `restore-db-verify.ps1`（依赖 `psql`/`pg_restore`），切换到 MySQL 后需要先改为 MySQL 恢复方式才能执行完整演练。
 
 ## 二十一、后续方向
 

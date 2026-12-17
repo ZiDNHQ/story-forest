@@ -31,14 +31,14 @@ export async function listStories(req: Request, res: Response) {
 
   const where: Prisma.StoryWhereInput = { published: true };
   if (category && category !== "全部") where.category = category;
-  if (tag) where.tags = { has: tag };
+  if (tag) where.tags = { array_contains: tag };
   if (q) {
     where.OR = [
-      { title: { contains: q, mode: "insensitive" } },
-      { summary: { contains: q, mode: "insensitive" } },
-      { category: { contains: q, mode: "insensitive" } },
-      { tags: { hasSome: [q] } },
-      { author: { is: { name: { contains: q, mode: "insensitive" } } } },
+      { title: { contains: q } },
+      { summary: { contains: q } },
+      { category: { contains: q } },
+      { tags: { array_contains: q } },
+      { author: { is: { name: { contains: q } } } },
     ];
   }
 
@@ -274,7 +274,20 @@ export async function getStory(req: Request, res: Response) {
         .then(Boolean)
     : false;
 
-  return res.json({ story, isFavorited, isFollowing, isOwn: req.user?.userId === story.author.userId });
+  const [prevStory, nextStory] = await Promise.all([
+    prisma.story.findFirst({
+      where: { published: true, id: { lt: story.id } },
+      orderBy: { id: "desc" },
+      select: { slug: true, title: true },
+    }),
+    prisma.story.findFirst({
+      where: { published: true, id: { gt: story.id } },
+      orderBy: { id: "asc" },
+      select: { slug: true, title: true },
+    }),
+  ]);
+
+  return res.json({ story, isFavorited, isFollowing, isOwn: req.user?.userId === story.author.userId, prevStory, nextStory });
 }
 
 // GET /api/categories

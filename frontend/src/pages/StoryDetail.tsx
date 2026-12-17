@@ -7,14 +7,27 @@ import { useAuth } from "../services/auth";
 import StoryMetrics from "../components/StoryMetrics";
 import SimpleIcon from "../components/SimpleIcon";
 
+const COMMENTS_PER_PAGE = 5;
+
+const QUOTES = [
+  { en: "Nothing can't be figured out. The past just can't be reached again.", zh: "没有什么过不去，只是再也回不去" },
+  { en: "The best way to predict the future is to create it.", zh: "预测未来最好的方式就是创造未来" },
+  { en: "In the middle of difficulty lies opportunity.", zh: "困难之中藏着机遇" },
+  { en: "What we think, we become.", zh: "我们所想，即我们所成" },
+  { en: "Life is what happens when you're busy making other plans.", zh: "生活就是你忙于计划时发生的事" },
+  { en: "Stay hungry, stay foolish.", zh: "求知若饥，虚心若愚" },
+];
+
 export default function StoryDetail() {
   const { slug = "" } = useParams();
   const { user } = useAuth();
-  const [data, setData] = useState<{ story: StoryDetailType; isFavorited: boolean; isFollowing: boolean; isOwn: boolean } | null>(null);
+  const [data, setData] = useState<{ story: StoryDetailType; isFavorited: boolean; isFollowing: boolean; isOwn: boolean; prevStory: { slug: string; title: string } | null; nextStory: { slug: string; title: string } | null } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [commentText, setCommentText] = useState("");
   const [comments, setComments] = useState<Comment[]>([]);
+  const [commentPage, setCommentPage] = useState(1);
+  const [quoteIndex, setQuoteIndex] = useState(0);
   const [favorited, setFavorited] = useState(false);
   const [following, setFollowing] = useState(false);
   const [followLoading, setFollowLoading] = useState(false);
@@ -29,6 +42,7 @@ export default function StoryDetail() {
         setFavorited(d.isFavorited);
         setFollowing(d.isFollowing);
         setComments(d.story.comments);
+        setCommentPage(1);
       })
       .catch((e) => setError(e.response?.data?.error || "故事加载失败"))
       .finally(() => setLoading(false));
@@ -85,6 +99,7 @@ export default function StoryDetail() {
     try {
       const { comment } = await Stories.createComment(slug, commentText.trim());
       setComments((prev) => [comment, ...prev]);
+      setCommentPage(1);
       setCommentText("");
       setActionError(null);
     } catch (e: unknown) {
@@ -187,49 +202,116 @@ export default function StoryDetail() {
                 ))}
               </div>
             </div>
+
+            <div className="bg-white rounded-xl shadow-card p-5">
+              <h3 className="font-bold text-primary mb-4">评论 ({comments.length})</h3>
+              {user ? (
+                <form onSubmit={submitComment} className="mb-4">
+                  <textarea
+                    value={commentText}
+                    onChange={(e) => setCommentText(e.target.value)}
+                    placeholder="写下你的评论..."
+                    maxLength={500}
+                    className="w-full p-2.5 text-sm border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-secondary/50"
+                    rows={3}
+                  />
+                  <div className="flex justify-between items-center mt-2">
+                    <span className="text-xs text-neutral-400">{commentText.length}/500</span>
+                    <button type="submit" className="px-3 py-1 bg-secondary text-white rounded-full text-xs hover:bg-secondary/90">发表评论</button>
+                  </div>
+                </form>
+              ) : (
+                <div className="comment-surface bg-neutral-50 rounded-lg p-3 mb-4 text-center text-neutral-500 text-xs">
+                  请先登录后参与评论
+                </div>
+              )}
+              <div className="space-y-3">
+                {comments
+                  .slice((commentPage - 1) * COMMENTS_PER_PAGE, commentPage * COMMENTS_PER_PAGE)
+                  .map((c) => (
+                  <div key={c.id} className="comment-surface bg-neutral-50 rounded-lg p-3">
+                    <div className="flex items-center gap-2 mb-1.5">
+                      <img src={c.user.avatar || ""} alt="" className="w-6 h-6 rounded-full object-cover" />
+                      <span className="font-medium text-xs">{c.user.username}</span>
+                      <span className="text-[11px] text-neutral-400">{new Date(c.createdAt).toLocaleDateString("zh-CN")}</span>
+                    </div>
+                    <div className="text-neutral-700 text-xs leading-5 whitespace-pre-wrap break-words">{c.content}</div>
+                  </div>
+                ))}
+                {comments.length === 0 && (
+                  <div className="text-center text-neutral-400 text-xs py-5">还没有评论，快来抢沙发吧</div>
+                )}
+              </div>
+              {comments.length > COMMENTS_PER_PAGE && (
+                <div className="mt-4 flex items-center justify-between text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setCommentPage((page) => Math.max(1, page - 1))}
+                    disabled={commentPage <= 1}
+                    className="px-3 py-1.5 rounded-full border border-secondary text-secondary hover:bg-secondary/5 transition disabled:border-neutral-300 disabled:text-neutral-400 disabled:hover:bg-transparent disabled:cursor-not-allowed"
+                  >
+                    上一页
+                  </button>
+                  <span className="text-neutral-400">{commentPage} / {Math.ceil(comments.length / COMMENTS_PER_PAGE)}</span>
+                  <button
+                    type="button"
+                    onClick={() => setCommentPage((page) => Math.min(Math.ceil(comments.length / COMMENTS_PER_PAGE), page + 1))}
+                    disabled={commentPage >= Math.ceil(comments.length / COMMENTS_PER_PAGE)}
+                    className="px-3 py-1.5 rounded-full border border-secondary text-secondary hover:bg-secondary/5 transition disabled:border-neutral-300 disabled:text-neutral-400 disabled:hover:bg-transparent disabled:cursor-not-allowed"
+                  >
+                    下一页
+                  </button>
+                </div>
+              )}
+            </div>
           </aside>
         </div>
       </section>
 
-      {/* 评论区 */}
+      {/* 底部：名言 + 上一篇 / 下一篇 */}
       <section className="py-10 bg-white">
-        <div className="container mx-auto px-4 max-w-3xl">
-          <h2 className="text-xl font-bold text-primary mb-6">评论 ({comments.length})</h2>
-          {user ? (
-            <form onSubmit={submitComment} className="mb-6">
-              <textarea
-                value={commentText}
-                onChange={(e) => setCommentText(e.target.value)}
-                placeholder="写下你的评论..."
-                maxLength={500}
-                className="w-full p-3 border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-secondary/50"
-                rows={3}
-              />
-              <div className="flex justify-between items-center mt-2">
-                <span className="text-xs text-neutral-400">{commentText.length}/500</span>
-                <button type="submit" className="px-4 py-1 bg-secondary text-white rounded-full text-sm hover:bg-secondary/90">发表评论</button>
+        <div className="container mx-auto px-4 grid lg:grid-cols-[1fr_300px] gap-8">
+          <div>
+            <button
+              type="button"
+              onClick={() => setQuoteIndex((index) => (index + 1) % QUOTES.length)}
+              className="group relative block w-full rounded-xl bg-white px-6 py-8 text-center shadow-card transition hover:shadow-card-hover focus:outline-none"
+              aria-label="点击切换一言"
+            >
+              <span className="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-neutral-700 px-3 py-1 text-xs text-white opacity-0 transition-opacity group-hover:opacity-100">
+                点击切换一言
+              </span>
+              <p className="text-base leading-7 text-neutral-700">{QUOTES[quoteIndex].en}</p>
+              <p className="mt-2 text-sm text-neutral-400">{QUOTES[quoteIndex].zh}</p>
+            </button>
+
+            {(data.prevStory || data.nextStory) && (
+              <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {data.prevStory ? (
+                  <Link
+                    to={`/story/${data.prevStory.slug}`}
+                    className="group block rounded-xl border border-neutral-200 bg-white p-5 shadow-card hover:border-secondary/60 transition"
+                  >
+                    <div className="text-xs text-neutral-400 mb-2">« 上一篇</div>
+                    <div className="font-medium text-primary truncate group-hover:text-secondary transition-colors">{data.prevStory.title}</div>
+                  </Link>
+                ) : (
+                  <div className="hidden sm:block" />
+                )}
+                {data.nextStory && (
+                  <Link
+                    to={`/story/${data.nextStory.slug}`}
+                    className="group block rounded-xl border border-neutral-200 bg-white p-5 shadow-card hover:border-secondary/60 transition sm:text-right"
+                  >
+                    <div className="text-xs text-neutral-400 mb-2">下一篇 »</div>
+                    <div className="font-medium text-primary truncate group-hover:text-secondary transition-colors">{data.nextStory.title}</div>
+                  </Link>
+                )}
               </div>
-            </form>
-          ) : (
-            <div className="bg-neutral-50 rounded-lg p-4 mb-6 text-center text-neutral-500 text-sm">
-              请先登录后参与评论
-            </div>
-          )}
-          <div className="space-y-4">
-            {comments.map((c) => (
-              <div key={c.id} className="bg-neutral-50 rounded-lg p-4">
-                <div className="flex items-center gap-2 mb-2">
-                  <img src={c.user.avatar || ""} alt="" className="w-7 h-7 rounded-full object-cover" />
-                  <span className="font-medium text-sm">{c.user.username}</span>
-                  <span className="text-xs text-neutral-400">{new Date(c.createdAt).toLocaleDateString("zh-CN")}</span>
-                </div>
-                <div className="text-neutral-700 text-sm whitespace-pre-wrap">{c.content}</div>
-              </div>
-            ))}
-            {comments.length === 0 && (
-              <div className="text-center text-neutral-400 py-8">还没有评论，快来抢沙发吧</div>
             )}
           </div>
+
+          <div className="hidden lg:block" />
         </div>
       </section>
     </div>
