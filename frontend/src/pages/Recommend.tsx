@@ -26,7 +26,7 @@ export default function Recommend() {
   }, [rankingCategory]);
 
   return (
-    <div className="container mx-auto px-4 py-8">
+    <div className="container mx-auto px-4 pb-8 pt-28 md:pt-32">
       <h1 className="text-3xl font-bold text-primary mb-2">编辑推荐</h1>
       <p className="text-neutral-500 mb-8">精选优质故事，按热度与评分排序</p>
       <section className="ranking-panel mb-10 rounded-2xl bg-[#163330] p-5 md:p-6 text-white shadow-card">

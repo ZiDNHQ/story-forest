@@ -16,7 +16,6 @@ import TopicHub from "./pages/TopicHub";
 import NovelHub from "./pages/NovelHub";
 import Admin from "./pages/Admin";
 import ProfileLibrary from "./pages/ProfileLibrary";
-import ProfileSocial from "./pages/ProfileSocial";
 import { useAuth } from "./services/auth";
 
 type ViewTransitionDocument = Document & {
@@ -75,8 +74,9 @@ export default function App() {
           <Route path="/recommend" element={<Recommend />} />
           <Route path="/novels" element={<NovelHub />} />
           <Route path="/publish" element={<Publish />} />
+          <Route path="/publish/:slug" element={<Publish />} />
           <Route path="/profile" element={<Profile />} />
-          <Route path="/profile/:mode" element={<ProfileSocial />} />
+          <Route path="/profile/:mode" element={<ProfileLibrary />} />
           <Route path="/favorites" element={<ProfileLibrary mode="favorites" />} />
           <Route path="/history" element={<ProfileLibrary mode="history" />} />
           <Route path="/author/:id" element={<AuthorProfile />} />

@@ -1,13 +1,13 @@
 import { useEffect, useState, useRef, type MouseEvent as ReactMouseEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../services/auth";
-import { Stories, StoryListItem } from "../services/api";
+import { Auth, Profile as ProfileApi, Stories, StoryListItem, type MyProfile } from "../services/api";
 import AuthModal from "./AuthModal";
 import StoryMetrics from "./StoryMetrics";
 import SimpleIcon from "./SimpleIcon";
 
 export default function Navbar({ nightMode, onToggleTheme }: { nightMode: boolean; onToggleTheme: (event: ReactMouseEvent<HTMLButtonElement>) => void }) {
-  const { user, logout } = useAuth();
+  const { user, logout, refresh } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const [authMode, setAuthMode] = useState<"login" | "register" | null>(null);
@@ -18,6 +18,57 @@ export default function Navbar({ nightMode, onToggleTheme }: { nightMode: boolea
   const [results, setResults] = useState<StoryListItem[]>([]);
   const [searching, setSearching] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [myProfile, setMyProfile] = useState<MyProfile | null>(null);
+  const [editingBio, setEditingBio] = useState(false);
+  const [bioDraft, setBioDraft] = useState("");
+  const [savingBio, setSavingBio] = useState(false);
+  const [editingName, setEditingName] = useState(false);
+  const [nameDraft, setNameDraft] = useState("");
+  const [savingName, setSavingName] = useState(false);
+  const [nameError, setNameError] = useState("");
+
+  useEffect(() => {
+    if (!user) {
+      setMyProfile(null);
+      setProfileMenuOpen(false);
+      setEditingBio(false);
+      setEditingName(false);
+      return;
+    }
+    ProfileApi.mine().then(setMyProfile).catch(() => {});
+  }, [user]);
+
+  async function saveName() {
+    const next = nameDraft.trim();
+    if (next.length < 2) {
+      setNameError("昵称至少 2 个字符");
+      return;
+    }
+    setSavingName(true);
+    setNameError("");
+    try {
+      await Auth.updateProfile({ username: next });
+      await refresh();
+      setEditingName(false);
+    } catch (err: unknown) {
+      setNameError((err as { response?: { data?: { error?: string } } })?.response?.data?.error || "昵称修改失败");
+    } finally {
+      setSavingName(false);
+    }
+  }
+
+  async function saveBio() {
+    setSavingBio(true);
+    try {
+      await Auth.updateProfile({ bio: bioDraft.trim() || null });
+      await refresh();
+      setMyProfile((prev) => (prev ? { ...prev, author: prev.author ? { ...prev.author, intro: bioDraft.trim() || null } : prev.author } : prev));
+      setEditingBio(false);
+    } finally {
+      setSavingBio(false);
+    }
+  }
 
   // 滚动监听：>50px 时导航栏变矮 + 加阴影
   useEffect(() => {
@@ -75,7 +126,7 @@ export default function Navbar({ nightMode, onToggleTheme }: { nightMode: boolea
     },
     { to: "/notes", label: "随心随笔" },
   ];
-  const solidPage = location.pathname === "/admin" || location.pathname.startsWith("/profile") || location.pathname === "/publish" || location.pathname === "/tag" || location.pathname === "/favorites" || location.pathname === "/history" || location.pathname.startsWith("/author/");
+  const solidPage = location.pathname === "/admin" || location.pathname.startsWith("/profile") || location.pathname.startsWith("/publish") || location.pathname === "/tag" || location.pathname === "/recommend" || location.pathname === "/favorites" || location.pathname === "/history" || location.pathname.startsWith("/author/");
 
   return (
     <>
@@ -155,10 +206,99 @@ export default function Navbar({ nightMode, onToggleTheme }: { nightMode: boolea
             {user ? (
               <div className="hidden shrink-0 md:flex items-center space-x-3">
                 {user.role === "admin" && <Link to="/admin" className="text-sm text-amber-600 hover:text-primary transition-colors">管理</Link>}
-                <Link to="/profile" title="个人主页" className="flex items-center gap-2">
-                  <img src={user.avatar || ""} alt={user.username} className="w-8 h-8 rounded-full object-cover ring-2 ring-secondary/30" />
-                  <span className="text-sm font-medium">{user.username}</span>
-                </Link>
+                <div
+                  className="group relative"
+                  onMouseEnter={() => setProfileMenuOpen(true)}
+                  onMouseLeave={() => { if (!editingBio && !editingName) setProfileMenuOpen(false); }}
+                >
+                  <Link to="/profile" title="个人主页" className="flex items-center gap-2">
+                    <img
+                      src={user.avatar || ""}
+                      alt={user.username}
+                      className="relative z-50 h-8 w-8 rounded-full object-cover ring-2 ring-secondary/30 transition-all duration-300 group-hover:scale-[1.6] group-hover:shadow-xl"
+                    />
+                    <span className="text-sm font-medium">{user.username}</span>
+                  </Link>
+                  {profileMenuOpen && (
+                    <div className="absolute right-0 top-full z-40 w-72 pt-1">
+                      <div className="-mt-2 rounded-2xl border border-neutral-100 bg-white p-5 text-neutral-800 shadow-[0_18px_48px_rgba(15,23,42,0.18)]">
+                        <div className="flex flex-col items-center text-center">
+                          <div className="font-semibold text-primary">{user.username}</div>
+                          {editingName ? (
+                            <div className="mt-2 w-full">
+                              <input
+                                value={nameDraft}
+                                onChange={(e) => setNameDraft(e.target.value)}
+                                maxLength={20}
+                                placeholder="输入新昵称"
+                                className="w-full rounded-lg border border-neutral-200 p-2 text-sm text-neutral-700 focus:border-secondary focus:outline-none"
+                              />
+                              {nameError && <p className="mt-1 text-left text-xs text-red-500">{nameError}</p>}
+                              <div className="mt-2 flex justify-end gap-2">
+                                <button type="button" onClick={() => setEditingName(false)} className="rounded-full border border-neutral-200 px-3 py-1 text-xs text-neutral-600 hover:bg-neutral-100">取消</button>
+                                <button type="button" onClick={saveName} disabled={savingName} className="rounded-full bg-secondary px-3 py-1 text-xs text-white hover:bg-secondary/90 disabled:opacity-60">{savingName ? "保存中" : "保存"}</button>
+                              </div>
+                            </div>
+                          ) : editingBio ? (
+                            <div className="mt-2 w-full">
+                              <textarea
+                                value={bioDraft}
+                                onChange={(e) => setBioDraft(e.target.value)}
+                                rows={3}
+                                maxLength={200}
+                                placeholder="写一句简介..."
+                                className="w-full rounded-lg border border-neutral-200 p-2 text-sm text-neutral-700 focus:border-secondary focus:outline-none"
+                              />
+                              <div className="mt-2 flex justify-end gap-2">
+                                <button type="button" onClick={() => setEditingBio(false)} className="rounded-full border border-neutral-200 px-3 py-1 text-xs text-neutral-600 hover:bg-neutral-100">取消</button>
+                                <button type="button" onClick={saveBio} disabled={savingBio} className="rounded-full bg-secondary px-3 py-1 text-xs text-white hover:bg-secondary/90 disabled:opacity-60">{savingBio ? "保存中" : "保存"}</button>
+                              </div>
+                            </div>
+                          ) : (
+                            <>
+                              <p className="mt-1 line-clamp-2 text-xs text-neutral-500">{myProfile?.author?.intro || user.bio || "还没有个人简介"}</p>
+                              <div className="mt-2 flex items-center gap-3">
+                                <button
+                                  type="button"
+                                  onClick={() => { setBioDraft(user.bio || myProfile?.author?.intro || ""); setEditingBio(true); }}
+                                  className="text-xs text-secondary hover:underline"
+                                >
+                                  编辑简介
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => { setNameDraft(user.username); setNameError(""); setEditingName(true); }}
+                                  className="text-xs text-secondary hover:underline"
+                                >
+                                  修改昵称
+                                </button>
+                              </div>
+                            </>
+                          )}
+                        </div>
+                        <div className="mt-4 grid grid-cols-3 border-y border-neutral-100 py-3 text-center">
+                          <Link to="/profile/following" className="hover:text-secondary">
+                            <div className="font-semibold">{myProfile?.following.length ?? 0}</div>
+                            <div className="text-xs text-neutral-500">关注</div>
+                          </Link>
+                          <Link to="/profile/followers" className="hover:text-secondary">
+                            <div className="font-semibold">{myProfile?.followers.length ?? 0}</div>
+                            <div className="text-xs text-neutral-500">粉丝</div>
+                          </Link>
+                          <Link to="/profile" className="hover:text-secondary">
+                            <div className="font-semibold text-secondary">{myProfile?.stories.length ?? 0}</div>
+                            <div className="text-xs text-neutral-500">动态</div>
+                          </Link>
+                        </div>
+                        <div className="mt-3 space-y-1 text-sm">
+                          <Link to="/profile" className="block rounded-lg px-2 py-1.5 hover:bg-neutral-100">个人中心</Link>
+                          <Link to="/profile/favorites" className="block rounded-lg px-2 py-1.5 hover:bg-neutral-100">我的收藏</Link>
+                          <Link to="/profile/history" className="block rounded-lg px-2 py-1.5 hover:bg-neutral-100">浏览历史</Link>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
                 <button onClick={logout} className="text-xs text-neutral-500 hover:text-neutral-700">注销</button>
               </div>
             ) : (

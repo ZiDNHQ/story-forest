@@ -158,6 +158,9 @@ export default function StoryDetail() {
               >
                 <span className="inline-flex items-center gap-1.5"><SimpleIcon name="star" className="h-4 w-4" />{favorited ? "已收藏" : "收藏"}</span>
               </button>
+              {data.isOwn && (
+                <Link to={`/publish/${story.slug}`} className="px-4 py-2 rounded-full text-sm border border-secondary text-secondary transition hover:bg-secondary/5">编辑故事</Link>
+              )}
               <div className="text-sm text-neutral-500">评分 {story.rating} / 5 ({story.ratingCount} 人评分)</div>
             </div>
 

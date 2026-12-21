@@ -155,7 +155,7 @@ export const Auth = {
   login: (body: { account: string; password: string }) =>
     api.post<{ token: string; user: User }>("/auth/login", body).then((r) => r.data),
   me: () => api.get<{ user: User }>("/auth/me").then((r) => r.data),
-  updateProfile: (body: { avatar?: string | null; bio?: string | null }) =>
+  updateProfile: (body: { username?: string; avatar?: string | null; bio?: string | null }) =>
     api.put<{ user: User }>("/auth/me", body).then((r) => r.data),
 };
 

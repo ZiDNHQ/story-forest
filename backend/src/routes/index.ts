@@ -27,7 +27,7 @@ router.get("/stories/ranking", rankingStories);
 router.get("/admin/stories", authRequired, adminRequired, adminListStories);
 router.post("/admin/stories/bulk-status", authRequired, adminRequired, bulkUpdateStoryStatus);
 router.post("/stories", authRequired, createStory);
-router.put("/stories/:slug", authRequired, adminRequired, updateStory);
+router.put("/stories/:slug", authRequired, updateStory);
 router.delete("/stories/:slug", authRequired, adminRequired, deleteStory);
 router.get("/profile", authRequired, getMyProfile);
 router.get("/stories/:slug", authOptional, getStory);

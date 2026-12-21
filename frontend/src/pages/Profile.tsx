@@ -82,11 +82,11 @@ export default function Profile() {
             <p className="text-white/70 mt-2">{author?.intro || user.bio || "还没有作者简介"}</p>
           </div>
           <div className="flex flex-wrap gap-3 sm:ml-auto">
-            <Link to="/favorites" className="rounded-xl border border-white/20 bg-white/10 px-4 py-3 transition hover:bg-white/20">
+            <Link to="/profile/favorites" className="rounded-xl border border-white/20 bg-white/10 px-4 py-3 transition hover:bg-white/20">
               <span className="block text-sm text-white/70">我的收藏</span>
               <span className="mt-1 block text-xl font-bold">{profile?.favorites.length ?? 0}</span>
             </Link>
-            <Link to="/history" className="rounded-xl border border-white/20 bg-white/10 px-4 py-3 transition hover:bg-white/20">
+            <Link to="/profile/history" className="rounded-xl border border-white/20 bg-white/10 px-4 py-3 transition hover:bg-white/20">
               <span className="block text-sm text-white/70">浏览历史</span>
               <span className="mt-1 block text-xl font-bold">{profile?.history.length ?? 0}</span>
             </Link>
@@ -118,7 +118,7 @@ export default function Profile() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">{Array.from({ length: 3 }).map((_, i) => <StoryCardSkeleton key={i} />)}</div>
       ) : profile?.stories.length ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {profile.stories.map((story) => <StoryCard key={story.id} story={story} />)}
+          {profile.stories.map((story) => <StoryCard key={story.id} story={story} hideCover editHref={`/publish/${story.slug}`} />)}
         </div>
       ) : (
         <div className="rounded-xl bg-white py-16 text-center text-neutral-500 shadow-card">你还没有发布故事，写下第一篇吧。</div>

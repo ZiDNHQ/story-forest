@@ -16,6 +16,7 @@ const loginSchema = z.object({
 });
 
 const updateProfileSchema = z.object({
+  username: z.string().trim().min(2, "用户名至少 2 个字符").max(20, "用户名最多 20 个字符").optional(),
   avatar: z.string().trim().max(200000).nullable().optional(),
   bio: z.string().trim().max(200).nullable().optional(),
 });
@@ -94,15 +95,49 @@ export async function updateProfile(req: Request, res: Response) {
   const parsed = updateProfileSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: parsed.error.issues[0].message });
 
-  const { avatar, bio } = parsed.data;
+  const { username, avatar, bio } = parsed.data;
+  if (username !== undefined) {
+    const takenUser = await prisma.user.findFirst({
+      where: { username, NOT: { id: req.user.userId } },
+      select: { id: true },
+    });
+    if (takenUser) return res.status(409).json({ error: "昵称已被使用" });
+    const author = await prisma.author.findUnique({ where: { userId: req.user.userId }, select: { id: true } });
+    if (author) {
+      const takenAuthor = await prisma.author.findFirst({
+        where: { name: username, NOT: { id: author.id } },
+        select: { id: true },
+      });
+      if (takenAuthor) return res.status(409).json({ error: "昵称已被使用" });
+    }
+  }
   const user = await prisma.user.update({
     where: { id: req.user.userId },
     data: {
+      ...(username !== undefined ? { username } : {}),
       ...(avatar !== undefined ? { avatar: avatar || null } : {}),
       ...(bio !== undefined ? { bio: bio || null } : {}),
     },
     select: { id: true, username: true, email: true, avatar: true, bio: true, role: true },
   });
+  if (username !== undefined) {
+    await prisma.author.updateMany({
+      where: { userId: req.user.userId },
+      data: { name: username },
+    });
+  }
+  if (avatar !== undefined) {
+    await prisma.author.updateMany({
+      where: { userId: req.user.userId },
+      data: { avatar: avatar || null },
+    });
+  }
+  if (bio !== undefined) {
+    await prisma.author.updateMany({
+      where: { userId: req.user.userId },
+      data: { intro: bio || null },
+    });
+  }
 
   return res.json({ user });
 }

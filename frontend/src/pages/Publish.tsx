@@ -1,5 +1,5 @@
-import { ChangeEvent, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { ChangeEvent, useEffect, useState } from "react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Assets, Stories } from "../services/api";
 import { useAuth } from "../services/auth";
 import { contentCategories } from "../data/categories";
@@ -36,6 +36,8 @@ const publishProfiles: Record<string, {
 export default function Publish() {
   const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
+  const { slug } = useParams<{ slug?: string }>();
+  const editing = Boolean(slug);
   const [searchParams] = useSearchParams();
   const requestedCategory = contentCategories.some((category) => category.name === searchParams.get("category"))
     ? searchParams.get("category") || "科幻"
@@ -44,13 +46,50 @@ export default function Publish() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [uploadingCover, setUploadingCover] = useState(false);
+  const [loadingStory, setLoadingStory] = useState(editing);
+  const [loadError, setLoadError] = useState("");
   const profile = publishProfiles[form.category] || publishProfiles.科幻;
+
+  useEffect(() => {
+    if (!slug) return;
+    setLoadingStory(true);
+    setLoadError("");
+    Stories.get(slug)
+      .then((d) => {
+        if (!d.isOwn) {
+          setLoadError("只能修改自己发布的故事");
+          return;
+        }
+        const s = d.story;
+        setForm({
+          title: s.title,
+          summary: s.summary,
+          category: s.category,
+          tags: (s.tags || []).join("，"),
+          coverImage: s.coverImage || "/images/主.jpg",
+          content: s.content,
+        });
+      })
+      .catch((err: { response?: { data?: { error?: string } } }) => setLoadError(err.response?.data?.error || "故事加载失败"))
+      .finally(() => setLoadingStory(false));
+  }, [slug]);
 
   if (authLoading) {
     return <div className="container mx-auto px-4 py-20 text-center text-neutral-500">正在验证登录状态...</div>;
   }
   if (!user) {
     return <div className="container mx-auto px-4 py-20 text-center text-neutral-500">请先登录后发布故事</div>;
+  }
+  if (loadingStory) {
+    return <div className="container mx-auto px-4 py-20 text-center text-neutral-500">正在加载故事...</div>;
+  }
+  if (loadError) {
+    return (
+      <div className="container mx-auto px-4 py-20 text-center">
+        <div className="mb-4 text-red-500">{loadError}</div>
+        <Link to="/profile" className="text-secondary hover:underline">返回个人主页</Link>
+      </div>
+    );
   }
 
   function update(field: keyof typeof form, value: string) {
@@ -89,11 +128,17 @@ export default function Publish() {
     setSubmitting(true);
     setError("");
     try {
-      const { story } = await Stories.create({ ...form, tags: form.tags.split(/[,，]/).map((tag) => tag.trim()).filter(Boolean) });
-      navigate(`/story/${story.slug}`);
+      const payload = { ...form, tags: form.tags.split(/[,，]/).map((tag) => tag.trim()).filter(Boolean) };
+      if (slug) {
+        await Stories.update(slug, payload);
+        navigate(`/story/${slug}`);
+      } else {
+        const { story } = await Stories.create(payload);
+        navigate(`/story/${story.slug}`);
+      }
     } catch (err: unknown) {
       const response = err as { response?: { data?: { error?: string } } };
-      setError(response.response?.data?.error || "发布失败，请稍后重试");
+      setError(response.response?.data?.error || (editing ? "保存失败，请稍后重试" : "发布失败，请稍后重试"));
     } finally {
       setSubmitting(false);
     }
@@ -103,7 +148,7 @@ export default function Publish() {
     <div className="container mx-auto max-w-4xl px-4 py-10">
       <div className="mb-8">
         <Link to="/" className="text-sm text-secondary hover:underline">返回首页</Link>
-        <h1 className="text-3xl font-bold text-primary mt-3">{profile.title}</h1>
+        <h1 className="text-3xl font-bold text-primary mt-3">{editing ? "编辑故事" : profile.title}</h1>
         <p className="text-neutral-500 mt-2">作者：{user.username}，{profile.intro}</p>
       </div>
       <form onSubmit={submit} className="bg-white rounded-2xl shadow-card p-6 md:p-8 space-y-5">
@@ -139,7 +184,7 @@ export default function Publish() {
         {error && <p className="text-sm text-red-500">{error}</p>}
         <div className="flex justify-end">
           <button disabled={submitting} type="submit" className="rounded-full bg-secondary px-7 py-3 text-white transition hover:bg-secondary/90 disabled:opacity-50">
-            {submitting ? "发布中..." : "发布故事"}
+            {submitting ? (editing ? "保存中..." : "发布中...") : (editing ? "保存修改" : "发布故事")}
           </button>
         </div>
       </form>

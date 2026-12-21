@@ -149,11 +149,19 @@ export async function updateStory(req: Request, res: Response) {
   const parsed = updateStorySchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: parsed.error.issues[0].message });
   const data = parsed.data;
-  const exists = await prisma.story.findUnique({ where: { slug: req.params.slug }, select: { id: true } });
+  const exists = await prisma.story.findUnique({
+    where: { slug: req.params.slug },
+    select: { id: true, author: { select: { userId: true } } },
+  });
   if (!exists) return res.status(404).json({ error: "故事不存在" });
+  const isAdmin = req.user?.role === "admin";
+  const isOwner = Boolean(req.user) && exists.author.userId === req.user?.userId;
+  if (!isAdmin && !isOwner) return res.status(403).json({ error: "无权修改这个故事" });
+  const { published, ...rest } = data;
+  const updateData = isAdmin ? data : rest;
   const story = await prisma.story.update({
     where: { slug: req.params.slug },
-    data: { ...data, ...(data.content ? { wordCount: data.content.replace(/\s+/g, "").length } : {}) },
+    data: { ...updateData, ...(updateData.content ? { wordCount: updateData.content.replace(/\s+/g, "").length } : {}) },
     select: { ...storyListSelect, published: true },
   });
   req.log.info({ action: "story.update", adminUserId: req.user?.userId, storyId: story.id, published: story.published }, "admin audit");
@@ -238,7 +246,7 @@ export async function getStory(req: Request, res: Response) {
   const story = await prisma.story.findUnique({
     where: { slug },
     include: {
-      author: true,
+      author: { include: { user: { select: { avatar: true } } } },
       comments: {
         orderBy: { id: "desc" },
         take: 50,
@@ -247,6 +255,7 @@ export async function getStory(req: Request, res: Response) {
     },
   });
   if (!story || !story.published) return res.status(404).json({ error: "故事不存在" });
+  story.author.avatar = story.author.avatar || story.author.user?.avatar || null;
 
   // 异步累加浏览量
   prisma.story
