@@ -14,7 +14,7 @@ const createStorySchema = z.object({
   summary: z.string().trim().min(10, "简介至少 10 个字符").max(300),
   category: z.enum(contentCategories),
   tags: z.array(z.string().trim().min(1).max(20)).max(8).default([]),
-  coverImage: z.string().trim().max(500).default("/images/主.jpg"),
+  coverImage: z.string().trim().max(12_000_000).default("/images/主.jpg"),
   content: z.string().trim().min(20, "正文至少 20 个字符").max(100000),
 });
 

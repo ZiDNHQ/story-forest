@@ -461,9 +461,19 @@
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 .story-content pre {
-  @apply mb-5 overflow-x-auto rounded-xl bg-black p-4 text-sm leading-7 text-[#e7f2ee];
+  @apply mb-5 overflow-x-auto rounded-xl border border-neutral-200 bg-[#f5f6f6] p-4 text-sm leading-7 text-neutral-700;
 }
 .story-content pre code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+.story-content.publish-preview pre {
+  @apply mb-5 overflow-x-auto rounded-xl border border-neutral-200 bg-[#f5f6f6] p-4 text-sm leading-7 text-neutral-700;
+}
+.story-content.publish-preview pre code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+.story-content.publish-preview :not(pre) > code {
+  @apply rounded bg-[#f0f2f3] px-1.5 py-0.5 text-sm text-neutral-700;
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 .story-content table {
@@ -475,4 +485,10 @@
 }
 .story-content th {
   @apply bg-[#f3f6f5] font-semibold text-primary;
+}
+.tag-scroll {
+  scrollbar-width: none;
+}
+.tag-scroll::-webkit-scrollbar {
+  display: none;
 }
